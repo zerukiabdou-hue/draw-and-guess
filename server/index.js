@@ -22,7 +22,13 @@ const newCode = () => {
   return c;
 };
 
+// live visitor counter (connected browser tabs)
+const announce = () => io.emit('online', io.engine.clientsCount);
+
 io.on('connection', socket => {
+  announce();
+  socket.on('online?', ack => typeof ack === 'function' && ack(io.engine.clientsCount));
+  socket.on('disconnect', () => setImmediate(announce));
   let room = null, player = null;
   // flood protection: fixed one-second window per socket
   let windowStart = 0, count = 0;

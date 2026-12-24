@@ -40,8 +40,10 @@ npm run dev
 | `server/index.js` | السيرفر وأحداث Socket.IO والحماية من الإغراق |
 | `server/game.js` | الغرف والجولات والنقاط والتحقق من الإجابات |
 | `server/words.js` | الكلمات (أضف ما تشاء) |
-| `src/App.jsx` | الشاشات |
-| `src/Canvas.jsx` | لوحة الرسم |
+| `src/App.jsx` و `src/screens/` | الشاشات |
+| `src/components/` | المكونات المشتركة |
+| `src/assets/` | الشعار والرسومات (SVG) |
+| `src/components/Canvas.jsx` | لوحة الرسم |
 | `src/i18n.js` | العربية والإنجليزية |
 | `src/style.css` | التصميم |
 

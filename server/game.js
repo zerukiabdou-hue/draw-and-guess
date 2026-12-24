@@ -3,7 +3,7 @@ import { WORDS } from './words.js';
 
 export const AVATARS = ['🦊','🐼','🐯','🐸','🐵','🦄','🐙','🐧','🦁','🐨','👾','🤖'];
 export const SETTINGS = { rounds: [1, 2, 3, 4, 5], drawTime: [30, 60, 90, 120] };
-const MAX_PLAYERS = 12, MAX_OPS = 1500, MAX_POINTS = 60000;
+const MAX_PLAYERS = 12, MAX_BUCKETS = 80, MAX_OPS = 1500, MAX_POINTS = 60000;
 const HEX = /^#[0-9a-f]{6}$/i;
 const SHAPES = ['line', 'arrow', 'rect', 'ellipse', 'triangle', 'star', 'heart'];
 export const TIMES = { choose: 15000, results: 6000, drawerGrace: 10000, playerGrace: 60000 };
@@ -181,11 +181,16 @@ export class Room {
       if (!HEX.test(m.color) || !(m.size >= 1 && m.size <= 80) || !coord(m.x) || !coord(m.y)) return;
       const op = { color: m.color, size: m.size, erase: !!m.erase, pts: [[m.x, m.y]] };
       if (SHAPES.includes(m.shape)) Object.assign(op, { shape: m.shape, fill: !!m.fill, erase: false, pts: [[m.x, m.y], [m.x, m.y]] });
+      if (m.bucket) {
+        if (this.ops.filter(o => o.bucket).length >= MAX_BUCKETS) return;
+        Object.assign(op, { bucket: true, erase: false });
+        delete op.shape; delete op.fill; op.pts = [[m.x, m.y]];
+      }
       this.ops.push(op); this.redo = []; this.points++;
       relay({ type: 'start', op: this.ops.at(-1) });
     } else if (m.type === 'points') {
       const op = this.ops.at(-1);
-      if (!op || op.clear || !Array.isArray(m.pts)) return;
+      if (!op || op.clear || op.bucket || !Array.isArray(m.pts)) return;
       const pts = m.pts.slice(0, 100).filter(q => Array.isArray(q) && coord(q[0]) && coord(q[1])).map(q => [q[0], q[1]]);
       if (op.shape) { if (!pts.length) return; op.pts[1] = pts.at(-1); } // a shape only keeps its two corners
       else {
