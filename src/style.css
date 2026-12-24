@@ -1,0 +1,70 @@
+:root{color-scheme:dark;--card:rgba(255,255,255,.07);--line:rgba(255,255,255,.14);--violet:#8b5cf6;--blue:#3b82f6;--mute:#b4b0d0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,"Segoe UI",Tahoma,sans-serif;color:#f5f3ff;background:radial-gradient(900px 600px at 80% -10%,#4c1d95,transparent),radial-gradient(800px 600px at 0 100%,#1e3a8a,transparent),#0f0c29;background-attachment:fixed;min-height:100dvh}
+.app{max-width:1200px;margin:auto;padding:12px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+header>div{display:flex;gap:6px}
+.logo{font-size:1.3rem}.logo span{color:var(--violet)}
+main{animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+h1{font-size:clamp(2.2rem,8vw,3.6rem);background:linear-gradient(90deg,#c4b5fd,#60a5fa);-webkit-background-clip:text;background-clip:text;color:transparent}
+p,small{color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;backdrop-filter:blur(10px)}
+.narrow{max-width:440px;margin:auto;display:flex;flex-direction:column;gap:12px;text-align:center}
+.hero{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding-top:8vh}
+.hero .btn{width:min(320px,100%)}
+.art{font-size:5rem;animation:float 3s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-12px) rotate(6deg)}}
+label{display:flex;flex-direction:column;gap:6px;text-align:start;flex:1;min-width:0}
+input:not([type=color]),select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:#1c1842;color:inherit;font-size:1rem}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;transition:transform .12s,filter .12s}
+button:hover:not(:disabled){filter:brightness(1.15)}button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
+.btn{padding:13px 20px;border-radius:14px;font-weight:700;background:linear-gradient(90deg,var(--violet),var(--blue))}
+.btn.alt{background:var(--card);border:1px solid var(--violet)}
+.btn.small{padding:10px 14px}
+.chip{padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);display:inline-flex;align-items:center;justify-content:center;min-height:36px;min-width:36px}
+.chip.on{background:var(--violet)}
+.dot{display:block;border-radius:50%;background:currentColor}
+.two{display:flex;gap:10px;justify-content:center}
+.avatars{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.av{font-size:1.7rem;border-radius:12px;padding:4px;border:2px solid transparent}.av.on{border-color:var(--violet);background:var(--card)}
+.code{font-size:2.4rem;font-weight:800;letter-spacing:.3em;color:#c4b5fd}
+.players{list-style:none;display:flex;flex-direction:column;gap:6px;text-align:start}
+.players li{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:var(--card);animation:in .3s}
+.players li.got{background:rgba(34,197,94,.25)}.players li.off{opacity:.4}
+.face{font-size:1.4rem}.pname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.score{animation:pop .5s}
+.banner{background:#7c2d12;padding:10px;border-radius:12px;text-align:center;margin-bottom:10px}
+.game{display:grid;gap:10px;grid-template-columns:220px minmax(0,1fr) 270px;grid-template-areas:"status status status" "side stage chat"}
+.status{grid-area:status;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.side{grid-area:side}.stage{grid-area:stage;position:relative;align-self:start}
+.timer{font-size:1.7rem;font-variant-numeric:tabular-nums;min-width:2.5ch;text-align:center}.timer.low{color:#f87171;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.2)}}
+canvas{display:block;width:100%;aspect-ratio:4/3;border-radius:16px;touch-action:none}
+.tools{margin-top:8px;display:flex;flex-direction:column;gap:8px}
+.swatches,.toolrow{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--line)}.sw.on{outline:3px solid #60a5fa;outline-offset:1px}
+input[type=color]{width:38px;height:32px;border:0;background:none}
+.overlay{position:absolute;inset:0;border-radius:16px;background:rgba(15,12,41,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;text-align:center;overflow:auto;animation:in .25s}
+.option{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:120px;padding:18px;border-radius:18px;border:2px solid var(--violet);background:var(--card);font-size:1.2rem;font-weight:700}
+.option span{font-size:3rem}
+.gain{animation:in .4s}.gain b{color:#4ade80}
+.pop{animation:pop .6s cubic-bezier(.2,1.8,.4,1)}
+@keyframes pop{from{transform:scale(.3)}}
+.chat{grid-area:chat;display:flex;flex-direction:column;gap:8px;height:520px}
+.log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:5px;overflow-wrap:anywhere}
+.chat form{display:flex;gap:6px}
+.sys{color:var(--mute);font-size:.9rem}.sys.guessed{color:#4ade80;font-weight:700;animation:pop .5s}.sys.tooClose,.sys.slow{color:#fbbf24}
+.secret{color:#86efac}
+.winner{font-size:4.5rem}
+.final{position:relative}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.confetti i{position:absolute;top:-20px;width:9px;height:15px;animation:fall 3.2s linear infinite}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+@media (max-width:860px){
+  .game{grid-template-columns:minmax(0,1fr);grid-template-areas:"status" "stage" "chat" "side"}
+  .chat{height:260px}
+  .side .players{flex-direction:row;flex-wrap:wrap}.side .pname{flex:none;max-width:90px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
