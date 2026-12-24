@@ -35,7 +35,10 @@ export const Icon = ({ name, size = 20 }) => (
 
 export const Logo = ({ big }) => (
   <span className={big ? 'brand big' : 'brand'} dir="ltr">
-    <img src={logo} alt="" /><span>Draw <em>&amp;</em> <b>Guess</b></span>
+    <img src={logo} alt="" />
+    <span className="word" aria-label="Doodlio">{[...'Doodlio'].map((c, i) => <b key={i} aria-hidden="true">{c}</b>)}
+      <svg viewBox="0 0 200 16" preserveAspectRatio="none" aria-hidden="true"><path d="M4 11Q28 2 52 9T100 9T148 8T196 5" /></svg>
+    </span>
   </span>
 );
 

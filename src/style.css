@@ -14,8 +14,11 @@ p,small,.muted{color:var(--mute)}.gold{color:var(--gold)}.icon{flex:none}
 header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;margin-bottom:14px;border-bottom:1px solid var(--line)}
 header>div{display:flex;gap:8px}
 .brand{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:1.15rem;white-space:nowrap}
-.brand img{width:40px;height:40px;border-radius:12px;box-shadow:var(--glow)}.brand em{font-style:normal;color:var(--purple)}.brand b{color:var(--cyan)}
-.brand.big{font-size:clamp(2.2rem,7.5vw,4.4rem);line-height:1.15;text-shadow:0 0 30px rgba(168,85,247,.7)}.brand.big img{display:none}
+.brand img{width:40px;height:40px;border-radius:12px;box-shadow:var(--glow)}
+.word{position:relative;display:inline-block;padding-bottom:4px}.word b{display:inline-block;font-weight:800;color:#fff}
+.word b:nth-child(1){color:#c084fc;rotate:-6deg}.word b:nth-child(2){color:#22d3ee;rotate:4deg}.word b:nth-child(3){color:#ffd166;rotate:-4deg}.word b:nth-child(4){color:#f472b6;rotate:5deg}.word b:nth-child(7){color:#22d3ee;rotate:8deg}
+.word svg{position:absolute;left:0;bottom:-2px;width:100%;height:.28em;fill:none;stroke:var(--purple);stroke-width:4;stroke-linecap:round}
+.brand.big{font-size:clamp(3rem,11vw,5.6rem);line-height:1.15;filter:drop-shadow(0 0 22px rgba(168,85,247,.65))}.brand.big img{display:none}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.06)}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;transition:transform .15s,box-shadow .2s,border-color .2s,filter .2s}
 button:active:not(:disabled){transform:scale(.95)}button:disabled{opacity:.45;cursor:default}
@@ -147,5 +150,9 @@ input[type=color]{width:46px;height:24px;border:0;background:none;cursor:pointer
   .hero{grid-template-columns:1fr;text-align:center;min-height:0}.hero-text{align-items:center}.hero-art{order:-1}.hero-art img{max-width:260px}
   .features{grid-template-columns:1fr 1fr}
 }
-@media (max-width:560px){.lobby{grid-template-columns:1fr}.cta,.cta .btn{width:100%}header .brand>span{font-size:.95rem}header .chip{font-size:0;gap:0;min-width:40px;min-height:36px}}
+@media (max-width:560px){.lobby{grid-template-columns:1fr}.cta,.cta .btn{width:100%}header .brand>.word{font-size:1rem}header .chip{font-size:0;gap:0;min-width:40px;min-height:36px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.confetti,.toast{display:none}}
+
+/* ===== loading splash ===== */
+.splash{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:1.8rem;font-weight:800}
+.splash img{width:110px;height:110px;animation:float 1.6s ease-in-out infinite}

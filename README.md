@@ -1,4 +1,4 @@
-# Draw & Guess
+# Doodlio
 
 لعبة رسم وتخمين جماعية أونلاين. React + Node.js + Socket.IO + Canvas.
 

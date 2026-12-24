@@ -82,4 +82,4 @@ io.on('connection', socket => {
 });
 
 const port = process.env.PORT || 3000;
-http.listen(port, () => console.log(`Draw & Guess on http://localhost:${port}`));
+http.listen(port, () => console.log(`Doodlio on http://localhost:${port}`));

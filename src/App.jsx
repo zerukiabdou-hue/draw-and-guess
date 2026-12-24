@@ -22,7 +22,7 @@ export default function App() {
   const [online, setOnline] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; store.set(local, 'lang', lang); }, [lang]);
+  useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; document.title = T[lang].docTitle; store.set(local, 'lang', lang); }, [lang]);
 
   useEffect(() => {
     const rejoin = () => {
