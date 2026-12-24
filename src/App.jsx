@@ -9,6 +9,16 @@ const store = {
   get: (s, k) => { try { return s().getItem(k); } catch { return null; } },
   set: (s, k, v) => { try { v == null ? s().removeItem(k) : s().setItem(k, v); } catch { /* private mode */ } }
 };
+const DOODLES = ['🎨','✏️','🚀','🐈','🍕','⭐','🎈','🦄','🍉','🎸','🐙','👑'];
+const Confetti = () => (
+  <div className="confetti" aria-hidden="true">{Array.from({ length: 60 }, (_, i) =>
+    <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 20) / 8}s`, background: `hsl(${(i * 47) % 360} 95% 58%)` }} />)}</div>
+);
+const Title = () => (
+  <h1 className="title" dir="ltr" aria-label="Draw & Guess">
+    {[...'Draw & Guess'].map((c, i) => <span key={i} aria-hidden="true" style={{ animationDelay: `${i * 0.09}s` }}>{c === ' ' ? '\u00a0' : c}</span>)}
+  </h1>
+);
 const session = () => sessionStorage, local = () => localStorage;
 const invite = () => new URLSearchParams(location.search).get('room')?.toUpperCase() ?? '';
 
@@ -63,6 +73,8 @@ export default function App() {
 
   return (
     <div className="app">
+      <div className="doodles" aria-hidden="true">{DOODLES.map((d, i) =>
+        <span key={d} style={{ left: `${(i * 29 + 4) % 96}%`, animationDelay: `${-i * 1.7}s`, animationDuration: `${14 + (i % 5) * 3}s` }}>{d}</span>)}</div>
       <header>
         <b className="logo">Draw <span>&amp;</span> Guess</b>
         <div>
@@ -75,7 +87,7 @@ export default function App() {
       <main key={state ? (state.phase === 'final' || state.phase === 'lobby' ? state.phase : 'game') : screen}>
         {!state && screen === 'home' && (
           <section className="hero">
-            <div className="art">🎨</div><h1>Draw &amp; Guess</h1><p>{t.tagline}</p>
+            <div className="art">🎨</div><Title /><p>{t.tagline}</p>
             <button className="btn" onClick={() => setScreen('create')}>✨ {t.create}</button>
             <button className="btn alt" onClick={() => setScreen('join')}>🔗 {t.join}</button>
           </section>
@@ -180,6 +192,7 @@ function Game({ state, t, lang, chat, canvasData }) {
 
   return (
     <div className="game">
+      {state.phase === 'drawing' && me?.guessed && <Confetti />}
       <div className="status card">
         <span>{t.round} {state.round}/{state.settings.rounds}</span>
         <strong>{state.word ? `${mine ? t.yourWord + ': ' : ''}${word(state.word)}` : `${drawer?.avatar ?? ''} ${drawer?.name ?? ''} ${state.phase === 'choosing' ? t.choosing : t.isDrawing}`}</strong>
@@ -226,8 +239,7 @@ function Final({ state, t }) {
   const host = state.me === state.hostId;
   return (
     <section className="card narrow final">
-      <div className="confetti" aria-hidden="true">{Array.from({ length: 60 }, (_, i) =>
-        <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 20) / 8}s`, background: `hsl(${(i * 47) % 360} 90% 62%)` }} />)}</div>
+      <Confetti />
       <h2>🏆 {t.final}</h2>
       <div className="winner pop">{winners.map(w => w.avatar).join(' ')}</div>
       <h3>{t.winner}: {winners.map(w => w.name).join('، ')}</h3>
