@@ -21,6 +21,16 @@ const RAW = `
 🤳,سيلفي,selfie;🤧,عطسة,sneeze;🥱,تثاؤب,yawn;🛒,تسوق,shopping;🏕️,تخييم,camping;🚦,زحمة المرور,traffic jam;🌅,شروق الشمس,sunrise;👣,آثار أقدام,footprints;👥,ظل,shadow;🪞,انعكاس,reflection
 🍲,كسكسي,couscous;🫖,إبريق الشاي,teapot;🥘,طاجين,tagine;🌴,نخلة,palm tree;🧕,خيمة بدوية,bedouin tent;🧺,حبل الغسيل,clothesline;🪣,بئر,well;🐎,فارس,knight;🧞,مارد المصباح,genie;🧛,مصاص الدماء,vampire
 `;
+const ALGERIA = `
+🧥,قشابية,qashabiya;🧣,برنوس,burnous;🥣,مهراس,mortar;🫕,كسكاس,couscous steamer;🍜,شخشوخة,chakhchoukha;🥟,بوراك,bourek;🍪,مقروط,makroud;🍮,قلب اللوز,kalb el louz;🫓,كسرة,kesra;🥗,حميس,hmiss
+🍵,أتاي,mint tea;🧆,كرنتيطة,karantika;🗼,مقام الشهيد,martyrs memorial;🏜️,الصحراء,sahara;🪘,دربوكة,darbuka;💃,عرس جزائري,algerian wedding;🚌,كار,bus station;🧼,حمام شعبي,hammam;🛍️,سوق,market;🐑,كبش العيد,eid sheep
+`;
 const seen = new Set();
-export const WORDS = RAW.trim().split(/[;\n]/).map(s => { const [emoji, ar, en] = s.split(','); return { emoji, ar, en }; })
+const FOOD = ['pizza','apple','banana','watermelon','ice cream','bread','egg','carrot','grapes','coffee','couscous','teapot','tagine'];
+const ANIMALS = ['cat','dog','elephant','giraffe','camel','sheep','fish','turtle','bee','octopus','butterfly','snake','rooster','lion','frog','spider','penguin','scorpion','snail','shark',
+  'flamingo','kangaroo','hedgehog','chameleon','bat','crocodile','peacock','beaver','sloth','jellyfish','eagle','owl','ant colony','caterpillar','crab','blue whale','rhinoceros','hippopotamus','cheetah'];
+const parse = (raw, cat) => raw.trim().split(/[;\n]/).map(s => { const [emoji, ar, en] = s.split(','); return { emoji, ar, en, cat: cat ?? (FOOD.includes(en) ? 'food' : ANIMALS.includes(en) ? 'animals' : 'things') }; })
+;
+// Algerian words go first so they keep their category when a word appears twice
+export const WORDS = [...parse(ALGERIA, 'algeria'), ...parse(RAW)]
   .filter(w => !seen.has(w.ar) && !seen.has(w.en) && seen.add(w.ar) && seen.add(w.en));

@@ -1,5 +1,7 @@
-let ctx;
+let ctx, muted = false;
+export const setMuted = m => { muted = m; };
 export function beep(notes) {
+  if (muted) return;
   try {
     ctx ??= new AudioContext(); ctx.resume();
     notes.forEach((freq, i) => {

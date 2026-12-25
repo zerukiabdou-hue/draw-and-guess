@@ -1,7 +1,29 @@
+import { useEffect, useState } from 'react';
+import { socket } from '../socket.js';
 import mascot from '../assets/mascot.svg';
 import { Icon, Logo } from '../components/ui.jsx';
 
-export default function Home({ t, online, onCreate, onJoin }) {
+function PublicRooms({ t, onPick }) {
+  const [rooms, setRooms] = useState([]);
+  useEffect(() => {
+    const load = () => socket.emit('rooms', setRooms);
+    load(); const id = setInterval(load, 4000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <section className="panel public">
+      <h3><Icon name="globe" /> {t.publicRooms}</h3>
+      {!rooms.length && <p>{t.noPublic}</p>}
+      {rooms.map(r => (
+        <button key={r.code} className="room" onClick={() => onPick(r.code)}>
+          <b>{r.host}</b><span>{t.categories[r.category]}</span><span>👥 {r.players}/12</span><em>{r.playing ? t.playing : t.waiting}</em>
+        </button>
+      ))}
+    </section>
+  );
+}
+
+export default function Home({ t, online, onCreate, onJoin, onPick }) {
   return (
     <>
       <section className="hero">
@@ -20,6 +42,7 @@ export default function Home({ t, online, onCreate, onJoin }) {
           {['✏️', '🎨', '⭐', '🖌️', '💡'].map((d, i) => <span key={d} aria-hidden="true" className={`float f${i}`}>{d}</span>)}
         </div>
       </section>
+      <PublicRooms t={t} onPick={onPick} />
       <ul className="features">
         {t.features.map(([icon, title, text]) => <li key={title} className="panel"><Icon name={icon} size={28} /><h3>{title}</h3><p>{text}</p></li>)}
       </ul>

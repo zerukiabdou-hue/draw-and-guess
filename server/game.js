@@ -2,7 +2,10 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { WORDS } from './words.js';
 
 export const AVATARS = ['🦊','🐼','🐯','🐸','🐵','🦄','🐙','🐧','🦁','🐨','👾','🤖'];
-export const SETTINGS = { drawTime: [30, 60, 90, 120], hints: [true, false] };
+export const SETTINGS = { drawTime: [30, 60, 90, 120], hints: [true, false], mode: ['normal', 'blind', 'oneline'],
+  category: ['all', 'food', 'animals', 'algeria', 'things'], teams: [false, true], public: [false, true] };
+export const REACTIONS = ['😂', '🔥', '👏', '😍', '🤔'];
+const MAX_GALLERY = 24;
 export const TARGET = Number(process.env.SCORE_TARGET) || 1000; // first to reach it wins
 const MAX_PLAYERS = 12, MAX_BUCKETS = 80, MAX_OPS = 1500, MAX_POINTS = 60000;
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -14,22 +17,79 @@ export const norm = s => String(s).toLowerCase().normalize('NFKC')
   .replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/(^| )ال/g, '$1');
 
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// true when exactly one letter is missing, extra or wrong
+export const oneOff = (a, b) => {
+  const x = [...a], y = [...b];
+  if (a === b || Math.abs(x.length - y.length) > 1) return false;
+  let i = 0; while (i < x.length && x[i] === y[i]) i++;
+  const rest = (arr, n) => arr.slice(n).join('');
+  return rest(x, i + 1) === rest(y, i + 1) || rest(x, i) === rest(y, i + 1) || rest(x, i + 1) === rest(y, i);
+};
 const coord = v => Number.isFinite(v) && v >= -50 && v <= 1650;
 
 export class Room {
   constructor(io, code, settings, onEmpty) {
     Object.assign(this, { io, code, onEmpty, players: new Map(), hostId: null, phase: 'lobby', round: 0, queue: [], drawerId: null,
-      word: null, options: [], used: new Set(), ops: [], redo: [], bg: '#ffffff', points: 0, guessed: [], endsAt: 0, timer: null, reveal: null });
-    this.settings = { drawTime: 60, hints: true };
+      word: null, options: [], used: new Set(), ops: [], redo: [], bg: '#ffffff', points: 0, guessed: [], endsAt: 0, timer: null, reveal: null,
+      custom: [], banned: new Set(), gallery: [], awards: null, teamScore: [0, 0], stats: new Map(), reacted: new Set(), startedAt: 0 });
+    this.settings = { drawTime: 60, hints: true, mode: 'normal', category: 'all', teams: false, public: false };
     this.configure(settings);
   }
   configure(s = {}) {
-    for (const k of ['drawTime', 'hints']) if (SETTINGS[k].includes(s?.[k])) this.settings[k] = s[k];
+    for (const k of Object.keys(SETTINGS)) if (SETTINGS[k].includes(s?.[k])) this.settings[k] = s[k];
+  }
+  setCustom(list) {
+    if (!Array.isArray(list)) return;
+    this.custom = [...new Set(list.slice(0, 50).map(w => String(w).replace(/\s+/g, ' ').trim().slice(0, 24)).filter(w => norm(w).length >= 2))];
+  }
+  smallerTeam() {
+    const count = [0, 0];
+    for (const p of this.players.values()) count[p.team]++;
+    return count[0] <= count[1] ? 0 : 1;
+  }
+  switchTeam(p) { if (this.phase === 'lobby' && this.settings.teams) { p.team = 1 - p.team; this.sync(); } }
+  canStart() {
+    const on = this.online();
+    return on.length >= 2 && (!this.settings.teams || [0, 1].every(t => on.filter(p => p.team === t).length >= 2));
+  }
+  // who is allowed to guess the current drawing
+  guesser(p) { return p.id !== this.drawerId && (!this.settings.teams || p.team === this.players.get(this.drawerId)?.team); }
+
+  // ---------- moderation ----------
+  eject(p) {
+    if (p.cid) this.banned.add(p.cid);
+    p.socket?.emit('kicked');
+    p.socket?.leave(this.code);
+    this.remove(p.id);
+  }
+  kick(host, id) {
+    const p = this.players.get(id);
+    if (host.id === this.hostId && p && p !== host) this.eject(p);
+  }
+  report(by, id) {
+    const p = this.players.get(id);
+    if (!p || p === by) return;
+    (p.reports ??= new Set()).add(by.cid || by.id);
+    by.socket?.emit('chat', { system: 'reported', name: p.name });
+    const others = this.online().filter(x => x !== p).length;
+    if (p.reports.size >= Math.max(2, Math.floor(others / 2) + 1)) { console.warn('removed after reports', this.code, p.name); this.eject(p); }
+  }
+  react(p, emoji) {
+    if (!REACTIONS.includes(emoji) || !['drawing', 'results'].includes(this.phase) || Date.now() - (p.reactedAt ?? 0) < 700) return;
+    p.reactedAt = Date.now();
+    this.io.to(this.code).emit('react', { emoji, from: p.id });
+    if (this.phase === 'drawing' && p.id !== this.drawerId && !this.reacted.has(p.id)) this.reacted.add(p.id);
+  }
+  stat(p) {
+    if (!this.stats.has(p.id)) this.stats.set(p.id, { name: p.name, avatar: p.avatar, art: 0, loved: 0, fastest: null });
+    return this.stats.get(p.id);
   }
   online() { return [...this.players.values()].filter(p => p.online); }
 
   // ---------- players ----------
-  join({ name, avatar, token }, socket) {
+  join({ name, avatar, token, cid }, socket) {
+    cid = typeof cid === 'string' ? cid.slice(0, 40) : '';
+    if (cid && this.banned.has(cid)) return { error: 'banned' };
     let p = token && [...this.players.values()].find(x => x.token === token);
     if (!p) {
       if (this.players.size >= MAX_PLAYERS) return { error: 'full' };
@@ -37,7 +97,7 @@ export class Room {
       if (!base) return { error: 'name' };
       let unique = base, i = 2;
       while ([...this.players.values()].some(x => x.name === unique)) unique = `${base} ${i++}`;
-      p = { id: randomUUID(), token: randomUUID(), name: unique, avatar: AVATARS.includes(avatar) ? avatar : AVATARS[0], score: 0 };
+      p = { id: randomUUID(), token: randomUUID(), name: unique, avatar: AVATARS.includes(avatar) ? avatar : AVATARS[0], score: 0, cid, team: this.smallerTeam() };
       this.players.set(p.id, p);
       if (this.phase !== 'lobby' && this.phase !== 'final') this.queue.push(p.id); // late joiners draw too
       this.system('joined', p.name);
@@ -87,9 +147,9 @@ export class Room {
   // ---------- flow ----------
   wait(ms, fn) { clearTimeout(this.timer); this.endsAt = Date.now() + ms; this.timer = setTimeout(fn, ms); }
   start(p) {
-    if (p.id !== this.hostId || !['lobby', 'final'].includes(this.phase) || this.online().length < 2) return;
+    if (p.id !== this.hostId || !['lobby', 'final'].includes(this.phase) || !this.canStart()) return;
     for (const x of this.players.values()) x.score = 0;
-    this.round = 0; this.queue = []; this.used.clear();
+    this.round = 0; this.queue = []; this.used.clear(); this.gallery = []; this.awards = null; this.teamScore = [0, 0]; this.stats.clear();
     this.nextTurn();
   }
   toLobby(p) {
@@ -98,29 +158,43 @@ export class Room {
   }
   nextTurn() {
     clearTimeout(this.drawerTimer); this.clearHints();
-    if ([...this.players.values()].some(p => p.score >= TARGET)) return this.finish();
+    const reached = this.settings.teams ? this.teamScore.some(s => s >= TARGET) : [...this.players.values()].some(p => p.score >= TARGET);
+    if (reached) return this.finish();
     if (this.online().length < 2) return this.finish();
+    // in team play the drawer needs a team-mate to guess
+    const ready = p => p?.online && (!this.settings.teams || this.online().some(x => x !== p && x.team === p.team));
+    if (!this.online().some(ready)) return this.finish();
     let next;
     while (!next) {
       if (!this.queue.length) {
         this.round++;
-        this.queue = shuffle(this.online().map(p => p.id));
+        let order = shuffle(this.online().map(p => p.id));
+        if (this.settings.teams) { // alternate the two teams
+          const [a, b] = [0, 1].map(t => order.filter(id => this.players.get(id).team === t));
+          order = Array.from({ length: Math.max(a.length, b.length) }, (_, i) => [a[i], b[i]]).flat().filter(Boolean);
+        }
+        this.queue = order;
       }
       const id = this.queue.shift();
-      if (this.players.get(id)?.online) next = id;
+      if (ready(this.players.get(id))) next = id;
     }
     this.drawerId = next; this.phase = 'choosing'; this.word = null; this.reveal = null;
     this.guessed = []; this.gains = {}; this.ops = []; this.redo = []; this.points = 0; this.bg = '#ffffff';
-    let free = WORDS.filter(w => !this.used.has(w));
-    if (free.length < 2) { this.used.clear(); free = [...WORDS]; }
+    const bank = this.settings.category === 'all' ? WORDS : WORDS.filter(w => w.cat === this.settings.category);
+    let free = bank.filter(w => !this.used.has(w.en));
+    if (free.length < 2) { this.used.clear(); free = [...bank]; }
     this.options = shuffle(free).slice(0, 2);
+    // one of the two choices comes from the friends' own words, if they added any
+    const own = this.settings.public ? [] : this.custom.filter(w => !this.used.has(w));
+    if (own.length) { const w = own[randomInt(own.length)]; this.options[randomInt(2)] = { emoji: '⭐', ar: w, en: w, cat: 'custom' }; }
+    this.reacted = new Set();
     this.wait(TIMES.choose, () => this.choose(this.players.get(this.drawerId), randomInt(2)));
     this.syncCanvas();
     this.sync();
   }
   choose(p, index) {
     if (this.phase !== 'choosing' || !p || p.id !== this.drawerId || !this.options[index]) return;
-    this.word = this.options[index]; this.used.add(this.word); this.phase = 'drawing';
+    this.word = this.options[index]; this.used.add(this.word.en); this.phase = 'drawing'; this.startedAt = Date.now();
     this.wait(this.settings.drawTime * 1000, () => this.endTurn('time'));
     this.startHints();
     this.sync();
@@ -150,6 +224,15 @@ export class Room {
     if (this.phase !== 'choosing' && this.phase !== 'drawing') return;
     clearTimeout(this.drawerTimer);
     this.clearHints();
+    const drawer = this.players.get(this.drawerId);
+    if (this.word && drawer) {
+      const s = this.stat(drawer);
+      s.art += this.guessed.length * 2 + this.reacted.size; s.loved += this.reacted.size;
+      if (this.ops.length) {
+        this.gallery.push({ id: randomUUID(), name: drawer.name, word: this.word, ops: this.ops, bg: this.bg });
+        if (this.gallery.length > MAX_GALLERY) this.gallery.shift();
+      }
+    }
     this.phase = 'results';
     this.reveal = { word: this.word, reason, gains: this.gains };
     this.wait(TIMES.results, () => this.nextTurn());
@@ -158,19 +241,27 @@ export class Room {
   finish() {
     clearTimeout(this.timer); clearTimeout(this.drawerTimer);
     this.clearHints(); this.phase = 'final'; this.drawerId = null; this.endsAt = 0;
+    const all = [...this.stats.values()];
+    const best = (list, score) => list.length ? list.reduce((a, b) => (score(b) > score(a) ? b : a)) : null;
+    this.awards = {
+      artist: best(all.filter(s => s.art > 0), s => s.art),
+      fastest: best(all.filter(s => s.fastest !== null), s => -s.fastest),
+      loved: best(all.filter(s => s.loved > 0), s => s.loved)
+    };
+    this.io.to(this.code).emit('gallery', this.gallery);
     this.sync();
   }
 
   // ---------- chat & scoring ----------
   checkAllGuessed() {
     if (this.phase !== 'drawing') return;
-    const waiting = this.online().filter(p => p.id !== this.drawerId && !this.guessed.includes(p.id));
+    const waiting = this.online().filter(p => this.guesser(p) && !this.guessed.includes(p.id));
     if (!waiting.length && this.guessed.length) this.endTurn('allGuessed');
   }
   chat(p, raw) {
     const text = String(raw ?? '').trim().slice(0, 60);
     if (!text) return;
-    const msg = { id: randomUUID(), name: p.name, avatar: p.avatar, text };
+    const msg = { id: randomUUID(), from: p.id, name: p.name, avatar: p.avatar, text };
     if (this.phase === 'drawing') {
       if (p.id === this.drawerId) return p.socket?.emit('chat', { system: 'drawerMuted' });
       // people who already know the answer can only talk among themselves
@@ -179,9 +270,11 @@ export class Room {
         return;
       }
       const said = norm(text), answers = [norm(this.word.ar), norm(this.word.en)];
-      if (answers.includes(said)) return this.correct(p);
+      if (answers.includes(said) && this.guesser(p)) return this.correct(p);
       const squash = s => s.replace(/ /g, '');
       if (answers.some(a => squash(said).includes(squash(a)))) return p.socket?.emit('chat', { system: 'tooClose' });
+      // a near miss stays private so it does not help the others
+      if (this.guesser(p) && answers.some(a => a.length >= 3 && oneOff(said, a))) return p.socket?.emit('chat', { system: 'close', name: text });
     }
     this.io.to(this.code).emit('chat', msg);
   }
@@ -190,6 +283,9 @@ export class Room {
     const drawer = this.players.get(this.drawerId);
     if (!this.guessed.length && drawer) { drawer.score += 50; this.gains[drawer.id] = 50; }
     this.guessed.push(p.id); p.score += points; this.gains[p.id] = points;
+    this.teamScore[p.team] += points + (this.guessed.length === 1 ? 50 : 0);
+    const s = this.stat(p), seconds = Math.max(1, Math.round((Date.now() - this.startedAt) / 1000));
+    if (s.fastest === null || seconds < s.fastest) s.fastest = seconds;
     this.io.to(this.code).emit('chat', { system: 'guessed', name: p.name, points, playerId: p.id });
     this.checkAllGuessed();
     this.sync();
@@ -200,6 +296,10 @@ export class Room {
   draw(p, m) {
     if (this.phase !== 'drawing' || p.id !== this.drawerId || !m) return;
     const relay = data => p.socket.to(this.code).emit('draw', data);
+    if (this.settings.mode === 'oneline') { // a single pen stroke, no corrections
+      if (m.type === 'start' && (this.ops.length || m.shape || m.bucket || m.erase)) return;
+      if (!['start', 'points', 'bg'].includes(m.type)) return;
+    }
     if (m.type === 'start') {
       if (this.ops.length >= MAX_OPS || this.points >= MAX_POINTS) return;
       if (!HEX.test(m.color) || !(m.size >= 1 && m.size <= 80) || !coord(m.x) || !coord(m.y)) return;
@@ -238,8 +338,10 @@ export class Room {
     const drawer = p.id === this.drawerId;
     return {
       code: this.code, phase: this.phase, me: p.id, hostId: this.hostId, drawerId: this.drawerId, settings: this.settings,
+      teamScore: this.teamScore, canStart: this.canStart(), awards: this.phase === 'final' ? this.awards : null,
+      custom: p.id === this.hostId ? this.custom : null, customCount: this.custom.length, guesser: this.phase === 'drawing' && this.guesser(p),
       round: this.round, target: TARGET, hint: this.phase === 'drawing' ? this.hint ?? null : null, msLeft: Math.max(0, this.endsAt - Date.now()),
-      players: [...this.players.values()].map(x => ({ id: x.id, name: x.name, avatar: x.avatar, score: x.score, online: x.online, guessed: this.guessed.includes(x.id) })),
+      players: [...this.players.values()].map(x => ({ id: x.id, name: x.name, avatar: x.avatar, score: x.score, team: x.team, online: x.online, guessed: this.guessed.includes(x.id) })),
       options: drawer && this.phase === 'choosing' ? this.options : null,
       word: (drawer || this.guessed.includes(p.id)) && this.phase === 'drawing' ? this.word : null,
       reveal: this.phase === 'results' ? this.reveal : null

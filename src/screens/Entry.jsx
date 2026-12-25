@@ -17,14 +17,29 @@ export function Stepper({ label, value, options, onChange, disabled }) {
 }
 
 export function Settings({ t, value, onChange, disabled }) {
+  const pick = (key, label, names) => (
+    <label className="pick">{label}
+      <select disabled={disabled} value={value[key]} onChange={e => onChange({ ...value, [key]: e.target.value })}>
+        {Object.entries(names).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+      </select>
+    </label>
+  );
+  const toggle = (key, label) => (
+    <div className="stepper"><span>{label}</span>
+      <button type="button" role="switch" aria-label={label} aria-checked={value[key]} disabled={disabled} className={value[key] ? 'switch on' : 'switch'}
+        onClick={() => onChange({ ...value, [key]: !value[key] })}>{value[key] ? t.on : t.off}</button>
+    </div>
+  );
   return (
     <div className="settings">
-      <p className="goal">🏆 {t.goal}</p>
+      <p className="goal">🏆 {value.teams ? t.teamGoal : t.goal}</p>
       <Stepper label={t.time} value={value.drawTime} options={[30, 60, 90, 120]} disabled={disabled} onChange={drawTime => onChange({ ...value, drawTime })} />
-      <div className="stepper"><span>{t.hints}</span>
-        <button type="button" role="switch" aria-checked={value.hints} disabled={disabled} className={value.hints ? 'switch on' : 'switch'}
-          onClick={() => onChange({ ...value, hints: !value.hints })}>{value.hints ? t.hintsOn : t.hintsOff}</button>
-      </div>
+      {pick('mode', t.mode, t.modes)}
+      {pick('category', t.category, t.categories)}
+      {toggle('hints', t.hints)}
+      {toggle('teams', t.teams)}
+      {toggle('public', t.publicRoom)}
+      {value.public && <p className="note">{t.publicNote}</p>}
     </div>
   );
 }
@@ -33,7 +48,7 @@ export default function Entry({ mode, t, busy, onBack, onSubmit }) {
   const [name, setName] = useState(store.get(local, 'name') || '');
   const [avatar, setAvatar] = useState(() => AVATARS[Math.floor(Math.random() * AVATARS.length)]);
   const [code, setCode] = useState(invite());
-  const [settings, setSettings] = useState({ drawTime: 60, hints: true });
+  const [settings, setSettings] = useState({ drawTime: 60, hints: true, mode: 'normal', category: 'all', teams: false, public: false });
   const create = mode === 'create';
   const submit = e => {
     e.preventDefault(); store.set(local, 'name', name);

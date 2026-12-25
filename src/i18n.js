@@ -1,5 +1,13 @@
 export const T = {
   ar: {
+    on: 'مفعّل', off: 'متوقف', teamGoal: 'أول فريق يصل إلى 1000 نقطة يربح', mode: 'نمط اللعب', modes: { normal: 'عادي', blind: 'رسم أعمى 🙈', oneline: 'خط واحد ➰' },
+    category: 'صنف الكلمات', categories: { all: 'كل الأصناف', food: 'ماكلة', animals: 'حيوانات', algeria: 'جزائريات 🇩🇿', things: 'أشياء وأماكن' },
+    teams: 'فريق ضد فريق', teamNames: ['الفريق البنفسجي', 'الفريق السماوي'], switchTeam: 'بدّل الفريق', need4: 'كل فريق يحتاج لاعبين على الأقل', otherTeam: 'دور الفريق الآخر، تفرّج',
+    publicRoom: 'غرفة عامة', publicNote: 'أي شخص يمكنه رؤيتها والدخول إليها. الكلمات الخاصة متوقفة فيها.', publicRooms: 'غرف عامة', noPublic: 'لا توجد غرف عامة الآن', playing: 'يلعبون', waiting: 'في الانتظار',
+    ownWords: 'كلماتكم الخاصة', ownHint: 'افصل بينها بفاصلة', save: 'حفظ', mute: 'كتم الصوت', unmute: 'تشغيل الصوت', kick: 'طرد', report: 'إبلاغ عن', block: 'حظر الرسائل',
+    react: 'تفاعل', blindTag: '🙈 رسم أعمى: ارسم دون أن ترى', onelineTag: '➰ خط واحد: لا ترفع إصبعك', album: 'ألبوم الرسومات', download: 'تحميل', draw: 'تعادل!', sec: 'ثانية',
+    awards: { artist: 'أحسن رسام', fastest: 'أسرع مخمّن', loved: 'محبوب الجمهور' },
+    close: w => `«${w}» قريب جداً!`, reported: n => `تم الإبلاغ عن ${n}`,
     hints: 'التلميحات', hintsOn: '💡 مفعّلة', hintsOff: 'متوقفة', goal: 'أول من يصل إلى 1000 نقطة يربح',
     docTitle: 'Doodlio | ارسم، خمّن، واربح!', loading: 'Doodlio يتحمّل…',
     tagline: 'ارسم، خمّن، واربح مع صحابك',
@@ -15,9 +23,17 @@ export const T = {
     final: 'النتائج النهائية', winner: 'الفائز', again: 'العب مرة أخرى', toLobby: 'العودة للانتظار', leave: 'خروج', reconnecting: 'انقطع الاتصال بـ Doodlio، جارٍ إعادة المحاولة…',
     pen: 'قلم', eraser: 'ممحاة', undo: 'تراجع', redo: 'إعادة', clear: 'مسح', bg: 'الخلفية', host: 'المضيف', leaderboard: 'الترتيب', size: 'الحجم',
     joined: n => `${n} دخل الغرفة`, left: n => `${n} غادر`, guessed: (n, p) => `${n} خمّن الكلمة! +${p}`, tooClose: 'رسالتك تحتوي على الإجابة، لم تُرسل', drawerMuted: 'لا يمكنك الكتابة وأنت ترسم', slow: 'مهلاً، أنت ترسل بسرعة',
-    errors: { noRoom: 'الغرفة غير موجودة', full: 'الغرفة ممتلئة', name: 'اكتب اسمك', busy: 'Doodlio لا يستجيب، حاول مرة أخرى' }
+    errors: { noRoom: 'الغرفة غير موجودة', full: 'الغرفة ممتلئة', name: 'اكتب اسمك', busy: 'Doodlio لا يستجيب، حاول مرة أخرى', kicked: 'تم إخراجك من الغرفة', banned: 'لا يمكنك العودة إلى هذه الغرفة' }
   },
   en: {
+    on: 'On', off: 'Off', teamGoal: 'First team to 1000 points wins', mode: 'Game mode', modes: { normal: 'Normal', blind: 'Blind drawing 🙈', oneline: 'One line ➰' },
+    category: 'Word category', categories: { all: 'All', food: 'Food', animals: 'Animals', algeria: 'Algerian 🇩🇿', things: 'Things & places' },
+    teams: 'Team vs team', teamNames: ['Purple team', 'Cyan team'], switchTeam: 'Switch team', need4: 'Each team needs 2 players', otherTeam: "Other team's turn, just watch",
+    publicRoom: 'Public room', publicNote: 'Anyone can see and join it. Own words are off.', publicRooms: 'Public rooms', noPublic: 'No public rooms right now', playing: 'Playing', waiting: 'Waiting',
+    ownWords: 'Your own words', ownHint: 'Separate with commas', save: 'Save', mute: 'Mute', unmute: 'Unmute', kick: 'Kick', report: 'Report', block: 'Block messages',
+    react: 'React', blindTag: "🙈 Blind: draw without seeing", onelineTag: '➰ One line: do not lift your finger', album: 'Drawing album', download: 'Download', draw: "It's a tie!", sec: 's',
+    awards: { artist: 'Best artist', fastest: 'Fastest guesser', loved: 'Crowd favourite' },
+    close: w => `"${w}" is very close!`, reported: n => `You reported ${n}`,
     hints: 'Hints', hintsOn: '💡 On', hintsOff: 'Off', goal: 'First to 1000 points wins',
     docTitle: 'Doodlio | Draw, guess and win!', loading: 'Doodlio is loading…',
     tagline: 'Draw, guess and win with your friends',
@@ -33,6 +49,6 @@ export const T = {
     final: 'Final results', winner: 'Winner', again: 'Play again', toLobby: 'Back to lobby', leave: 'Leave', reconnecting: 'Lost connection to Doodlio, reconnecting…',
     pen: 'Pen', eraser: 'Eraser', undo: 'Undo', redo: 'Redo', clear: 'Clear', bg: 'Background', host: 'Host', leaderboard: 'Leaderboard', size: 'Size',
     joined: n => `${n} joined`, left: n => `${n} left`, guessed: (n, p) => `${n} guessed it! +${p}`, tooClose: 'Your message contains the answer, not sent', drawerMuted: "You can't chat while drawing", slow: 'Slow down',
-    errors: { noRoom: 'Room not found', full: 'Room is full', name: 'Enter your name', busy: 'Doodlio is not responding, try again' }
+    errors: { noRoom: 'Room not found', full: 'Room is full', name: 'Enter your name', busy: 'Doodlio is not responding, try again', kicked: 'You were removed from the room', banned: "You can't rejoin this room" }
   }
 };

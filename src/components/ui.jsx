@@ -49,7 +49,7 @@ export const Confetti = () => (
 
 export const Spinner = ({ label }) => <div className="spinner" role="status"><i /><i /><i /><span>{label}</span></div>;
 
-export function Players({ state, t, ranked, slots }) {
+export function Players({ state, t, ranked, slots, blocked, onBlock }) {
   const list = ranked ? [...state.players].sort((a, b) => b.score - a.score) : state.players;
   return (
     <ul className="players">
@@ -59,6 +59,12 @@ export function Players({ state, t, ranked, slots }) {
           <span className="pname">{p.name}{p.id === state.hostId && <span className="gold" title={t.host}> <Icon name="crown" size={14} /></span>}
             {p.id === state.drawerId && <small>✏️ {t.drawerTag}</small>}{p.guessed && <small className="ok">✓ {t.gotIt}</small>}</span>
           {ranked && <b key={p.score} className="score">{p.score}</b>}
+          {state.settings.teams && <i className={`team t${p.team}`} title={t.teamNames[p.team]} />}
+          {onBlock && p.id !== state.me && <span className="acts">
+            <button title={t.block} aria-label={`${t.block} ${p.name}`} aria-pressed={blocked.includes(p.id)} className={blocked.includes(p.id) ? 'on' : ''} onClick={() => onBlock(p.id)}>🚫</button>
+            <button title={t.report} aria-label={`${t.report} ${p.name}`} onClick={() => window.confirm(`${t.report} ${p.name}?`) && socket.emit('report', p.id)}>🚩</button>
+            {state.me === state.hostId && <button title={t.kick} aria-label={`${t.kick} ${p.name}`} onClick={() => window.confirm(`${t.kick} ${p.name}?`) && socket.emit('kick', p.id)}>✖</button>}
+          </span>}
         </li>
       ))}
       {Array.from({ length: slots ?? 0 }, (_, i) => <li key={i} className="slot"><i>…</i><span className="pname">{t.waitingPlayer}</span></li>)}

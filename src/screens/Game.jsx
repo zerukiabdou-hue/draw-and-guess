@@ -1,8 +1,33 @@
+import { useEffect, useState } from 'react';
 import { socket } from '../socket.js';
 import Canvas from '../components/Canvas.jsx';
 import { Players, Chat, Countdown, Confetti, Face, Podium } from '../components/ui.jsx';
 
-export default function Game({ state, t, lang, chat, canvasData }) {
+const REACTIONS = ['😂', '🔥', '👏', '😍', '🤔'];
+
+function Reactions({ t, blocked, show }) {
+  const [flying, setFlying] = useState([]);
+  useEffect(() => {
+    let n = 0;
+    const onReact = ({ emoji, from }) => {
+      if (blocked.includes(from)) return;
+      const key = `${Date.now()}-${n++}`;
+      setFlying(f => [...f.slice(-20), { key, emoji, left: 10 + Math.random() * 80 }]);
+      setTimeout(() => setFlying(f => f.filter(x => x.key !== key)), 2200);
+    };
+    socket.on('react', onReact);
+    return () => socket.off('react', onReact);
+  }, [blocked]);
+  return (
+    <>
+      <div className="flying" aria-hidden="true">{flying.map(f => <span key={f.key} style={{ left: `${f.left}%` }}>{f.emoji}</span>)}</div>
+      {show && <div className="reactions">{REACTIONS.map(e => <button key={e} aria-label={`${t.react} ${e}`} onClick={() => socket.emit('react', e)}>{e}</button>)}</div>}
+    </>
+  );
+}
+
+export default function Game({ state, t, lang, chat, canvasData, blocked, onBlock }) {
+  const myTurnToGuess = state.guesser;
   const drawer = state.players.find(p => p.id === state.drawerId);
   const me = state.players.find(p => p.id === state.me);
   const mine = state.me === state.drawerId;
@@ -19,7 +44,7 @@ export default function Game({ state, t, lang, chat, canvasData }) {
       <div className="panel status">
         <span className="round">{t.round} {state.round}<br />🏆 {state.target}</span>
         <div className="role">
-          <small>{mine ? t.youAreDrawer : me?.guessed ? t.youGotIt : t.youGuess}</small>
+          <small>{mine ? t.youAreDrawer : me?.guessed ? t.youGotIt : state.phase !== 'drawing' || myTurnToGuess ? t.youGuess : t.otherTeam}</small>
           <strong>{state.word ? word(state.word) : <>{drawer?.name} {state.phase === 'choosing' ? t.choosing : t.isDrawing}</>}</strong>
           {!state.word && state.hint && <div className="hint" aria-label={t.hints} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
             {state.hint[lang].map((c, i) => <span key={i} className={c === ' ' ? 'gap' : c === '_' ? '' : 'shown'}>{c === '_' || c === ' ' ? '' : c}</span>)}
@@ -28,8 +53,13 @@ export default function Game({ state, t, lang, chat, canvasData }) {
         </div>
         <Countdown state={state} />
       </div>
-      <aside className="panel side"><h3>{t.leaderboard}</h3><Players state={state} t={t} ranked /></aside>
-      <div className="stage"><Canvas canDraw={mine && state.phase === 'drawing'} t={t} canvasData={canvasData} /></div>
+      <aside className="panel side"><h3>{t.leaderboard}</h3>
+        {state.settings.teams && <div className="teamscore">{[0, 1].map(i => <span key={i} className={`t${i}`}>{t.teamNames[i]}<b>{state.teamScore[i]}</b></span>)}</div>}
+        <Players state={state} t={t} ranked blocked={blocked} onBlock={onBlock} /></aside>
+      <div className="stage">
+        <Canvas canDraw={mine && state.phase === 'drawing'} t={t} canvasData={canvasData} mode={state.settings.mode} />
+        <Reactions t={t} blocked={blocked} show={state.phase === 'drawing' && !mine} />
+      </div>
       <Chat t={t} chat={chat} muted={mine && state.phase === 'drawing'} />
 
       {state.phase === 'choosing' && (

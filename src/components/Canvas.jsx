@@ -54,6 +54,17 @@ const Tool = ({ label, on, onClick, children }) => (
   <button title={label} aria-label={label} aria-pressed={on} className={on ? 'tool on' : 'tool'} onClick={onClick}>{children}</button>
 );
 
+// replay a finished drawing on an offscreen canvas (used by the gallery)
+export function toPicture({ ops, bg }) {
+  const layer = document.createElement('canvas'), out = document.createElement('canvas');
+  layer.width = out.width = W; layer.height = out.height = H;
+  const g = layer.getContext('2d', { willReadFrequently: true });
+  for (const op of ops) op.clear ? g.clearRect(0, 0, W, H) : segment(g, op, 0);
+  const o = out.getContext('2d');
+  o.fillStyle = bg; o.fillRect(0, 0, W, H); o.drawImage(layer, 0, 0);
+  return out.toDataURL('image/png');
+}
+
 function segment(g, op, from) {
   if (op.bucket) return floodFill(g, ...op.pts[0], op.color);
   g.globalCompositeOperation = op.erase ? 'destination-out' : 'source-over';
@@ -70,7 +81,8 @@ function segment(g, op, from) {
   g.stroke();
 }
 
-export default function Canvas({ canDraw, t, canvasData }) {
+export default function Canvas({ canDraw, t, canvasData, mode }) {
+  const oneline = mode === 'oneline', blind = mode === 'blind' && canDraw;
   const ref = useRef(null), pointer = useRef(null), pending = useRef([]), frame = useRef(0);
   const [tool, setTool] = useState({ color: COLORS[0], size: 12, erase: false, shape: null, fill: false, bucket: false });
   const names = NAMES[document.documentElement.lang] ?? NAMES.ar;
@@ -108,7 +120,8 @@ export default function Canvas({ canDraw, t, canvasData }) {
   };
   const down = e => {
     if (!canDraw || pointer.current !== null) return;
-    if (tool.bucket) {
+    if (oneline && canvasData.current.ops.length) return;
+    if (tool.bucket && !oneline) {
       const [x, y] = at(e), op = { bucket: true, color: tool.color, pts: [[x, y]] };
       canvasData.current.ops.push(op); segment(g(), op, 0);
       socket.emit('draw', { type: 'start', bucket: true, color: op.color, size: 1, x, y });
@@ -116,6 +129,7 @@ export default function Canvas({ canDraw, t, canvasData }) {
     }
     pointer.current = e.pointerId; e.target.setPointerCapture(e.pointerId);
     const [x, y] = at(e), op = { ...tool, size: tool.erase ? tool.size * 2.5 : tool.size, pts: [[x, y]] };
+    if (oneline) { op.erase = false; op.shape = null; }
     if (op.shape && !op.erase) op.pts.push([x, y]); else delete op.shape;
     if (op.shape) keep();
     delete op.bucket;
@@ -138,7 +152,7 @@ export default function Canvas({ canDraw, t, canvasData }) {
     <div className={canDraw ? 'board can' : 'board'}>
       {canDraw && (
         <div className="tools card">
-          <div className="toolrow">
+          {!oneline && <div className="toolrow">
             <Tool label={t.pen} on={!tool.erase && !tool.shape && !tool.bucket} onClick={() => setTool({ ...tool, erase: false, shape: null, bucket: false })}><Icon d={UI.pen} /></Tool>
             <Tool label={names.bucket} on={tool.bucket} onClick={() => setTool({ ...tool, bucket: true, erase: false, shape: null })}><Icon d={UI.bucket} /></Tool>
             <Tool label={t.eraser} on={tool.erase} onClick={() => setTool({ ...tool, erase: true, shape: null, bucket: false })}><Icon d={UI.eraser} /></Tool>
@@ -149,7 +163,7 @@ export default function Canvas({ canDraw, t, canvasData }) {
               </Tool>
             ))}
             <Tool label={names.fill} on={tool.fill} onClick={() => setTool({ ...tool, fill: !tool.fill })}><Icon d={UI.fill} fill /></Tool>
-          </div>
+          </div>}
           <div className="swatches">
             {COLORS.map(c => <button key={c} aria-label={c} style={{ background: c }} className={!tool.erase && tool.color === c ? 'sw on' : 'sw'}
               onClick={() => setTool({ ...tool, color: c, erase: false })} />)}
@@ -160,11 +174,11 @@ export default function Canvas({ canDraw, t, canvasData }) {
               {[4, 12, 24, 48].map((s, i) => <Tool key={s} label={`${t.size} ${s}`} on={tool.size === s} onClick={() => setTool({ ...tool, size: s })}>
                 <i className="dot" style={{ width: 4 + i * 5, height: 4 + i * 5 }} /></Tool>)}
             </div>
-            <div className="toolrow">
+            {!oneline && <div className="toolrow">
               <Tool label={t.undo} onClick={() => act('undo')}><Icon d={UI.undo} /></Tool>
               <Tool label={t.redo} onClick={() => act('redo')}><Icon d={UI.redo} /></Tool>
               <Tool label={t.clear} onClick={() => act('clear')}><Icon d={UI.clear} /></Tool>
-            </div>
+            </div>}
           </div>
           <div className="toolrow"><small>{t.bg}</small>
             {BGS.map(c => <button key={c} aria-label={`${t.bg} ${c}`} style={{ background: c }} className={bg === c ? 'sw mini on' : 'sw mini'}
@@ -172,7 +186,8 @@ export default function Canvas({ canDraw, t, canvasData }) {
           </div>
         </div>
       )}
-      <div className="paper">
+      <div className={blind ? 'paper blind' : 'paper'}>
+        {(blind || (canDraw && oneline)) && <div className={blind ? 'modetag' : 'modetag top'}>{blind ? t.blindTag : t.onelineTag}</div>}
         <canvas ref={ref} width={W} height={H} style={{ background: bg, cursor: canDraw ? 'crosshair' : 'default' }}
           onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />
 </div>

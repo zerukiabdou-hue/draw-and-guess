@@ -40,23 +40,25 @@ io.on('connection', socket => {
   let chats = [];
 
   const enter = (target, data, ack) => {
-    if (room) return ack({ error: 'joined' });
+    if (room?.players.has(player.id)) return ack({ error: 'joined' });
+    room = player = null; // kicked or removed earlier
     const res = target.join(data, socket);
     if (res.error) return ack(res);
     room = target; player = res.player;
     ack({ code: room.code, token: player.token });
     room.sync();
     room.syncCanvas(socket);
+    if (room.phase === 'final') socket.emit('gallery', room.gallery);
   };
   const on = (event, fn) => socket.on(event, (...args) => { try { fn(...args); } catch (e) { console.error(event, e); } });
   const reply = f => (typeof f === 'function' ? f : () => {});
 
   on('create', (data, ack) => {
-    if (room || rooms.size >= 500) return reply(ack)({ error: 'busy' });
+    if (room?.players.has(player.id) || rooms.size >= 500) return reply(ack)({ error: 'busy' });
     const code = newCode();
     const r = new Room(io, code, data?.settings, () => rooms.delete(code));
     rooms.set(code, r);
-    enter(r, { name: data?.name, avatar: data?.avatar }, reply(ack));
+    enter(r, { name: data?.name, avatar: data?.avatar, cid: data?.cid }, reply(ack));
     if (!r.players.size) rooms.delete(code);
   });
   on('join', (data, ack) => {
@@ -64,9 +66,17 @@ io.on('connection', socket => {
     if (!r) return reply(ack)({ error: 'noRoom' });
     enter(r, data, reply(ack));
   });
+  on('rooms', ack => reply(ack)([...rooms.values()]
+    .filter(r => r.settings.public && r.online().length > 0 && r.players.size < 12).slice(0, 30)
+    .map(r => ({ code: r.code, host: r.players.get(r.hostId)?.name ?? '', players: r.online().length, playing: r.phase !== 'lobby', category: r.settings.category }))));
   const inRoom = fn => (...a) => { if (room && room.players.has(player.id)) fn(...a); };
   on('settings', inRoom(s => { if (player.id === room.hostId && room.phase === 'lobby') { room.configure(s); room.sync(); } }));
   on('start', inRoom(() => room.start(player)));
+  on('custom', inRoom(list => { if (player.id === room.hostId && room.phase === 'lobby') { room.setCustom(list); room.sync(); } }));
+  on('team', inRoom(() => room.switchTeam(player)));
+  on('kick', inRoom(id => room.kick(player, id)));
+  on('report', inRoom(id => room.report(player, id)));
+  on('react', inRoom(emoji => room.react(player, emoji)));
   on('lobby', inRoom(() => room.toLobby(player)));
   on('choose', inRoom(i => room.choose(player, i)));
   on('draw', inRoom(m => room.draw(player, m)));

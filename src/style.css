@@ -165,3 +165,38 @@ input[type=color]{width:46px;height:24px;border:0;background:none;cursor:pointer
 .hint span{display:inline-block;width:18px;height:28px;border-bottom:3px solid var(--cyan);font-weight:800;line-height:26px;text-align:center}
 .hint span.gap{border:0;width:10px}.hint span.shown{color:var(--gold);border-color:var(--gold);animation:pop .5s}
 .hint small{margin-inline-start:6px}
+
+/* ===== settings, public rooms, teams, moderation ===== */
+select{font:inherit;color:var(--text);background:#130b36;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+textarea{width:100%;font:inherit;color:var(--text);background:#130b36;border:1px solid var(--line);border-radius:12px;padding:10px 14px;resize:vertical}
+.settings{align-items:flex-end}.pick{font-size:.88rem;text-align:center;align-items:center}
+.note{width:100%;text-align:center;font-size:.85rem;color:var(--gold)}
+.own{width:100%;max-width:460px}.own .chip{align-self:center}
+.public{margin-top:22px;display:flex;flex-direction:column;gap:8px}
+.room{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
+.room:hover{border-color:var(--cyan)}.room em{font-style:normal;color:var(--cyan)}
+.acts{display:flex;gap:2px;flex:none}.acts button{font-size:.7rem;width:22px;height:22px;border-radius:6px;opacity:.55}.acts button:hover,.acts button.on{opacity:1;background:#451a2b}
+.team{width:10px;height:10px;border-radius:50%;flex:none}.team.t0{background:var(--purple)}.team.t1{background:var(--cyan)}
+.teambtn{margin-top:10px}
+.teamscore{display:flex;gap:8px;justify-content:center;margin-top:8px}.teamscore span{flex:1;max-width:160px;display:flex;flex-direction:column;align-items:center;font-size:.75rem;padding:4px;border-radius:10px;border:2px solid var(--purple)}
+.teamscore span.t1{border-color:var(--cyan)}.teamscore b{font-size:1.3rem}
+
+/* ===== reactions and modes ===== */
+.stage{position:relative}
+.reactions{display:flex;justify-content:center;gap:8px;margin-top:10px}.reactions button{font-size:1.5rem;width:48px;height:44px;border-radius:14px;background:var(--soft);border:1px solid var(--line)}
+.reactions button:hover{transform:translateY(-4px) scale(1.1)}
+.flying{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5}.flying span{position:absolute;bottom:0;font-size:2.6rem;animation:fly 2.2s ease-out forwards}
+@keyframes fly{to{transform:translateY(-340px) scale(1.4);opacity:0}}
+.paper{position:relative}
+.paper.blind{background:#2a1d5c}.paper.blind canvas{opacity:0}
+.modetag{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;font-weight:800;font-size:1.3rem;pointer-events:none;color:#fff}
+.modetag.top{inset:10px 10px auto;font-size:.85rem;color:#4c1d95}
+
+/* ===== awards and album ===== */
+.final{max-width:640px}.mid{justify-content:center}
+.awards{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.awards>div{flex:1;min-width:130px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px;border-radius:14px;background:var(--soft);border:1px solid var(--gold)}
+.awards span{font-size:.82rem;color:var(--gold);font-weight:800}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.gallery figure{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border-radius:14px;background:var(--soft)}
+.gallery img{width:100%;aspect-ratio:4/3;border-radius:10px}.gallery figcaption{display:flex;flex-direction:column;line-height:1.4}.gallery a{color:var(--text);text-decoration:none}
+header .chip[aria-pressed]{font-size:1rem}
