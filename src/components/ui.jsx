@@ -8,6 +8,7 @@ const FUR = ['#fb923c','#e2e8f0','#facc15','#4ade80','#c08457','#f9a8d4','#f8717
 
 // original cat avatars, one look per server avatar id
 export function Face({ id, size = 40 }) {
+  if (typeof id === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(id)) return <img className="face custom-face" src={id} width={size} height={size} alt="" />;
   const i = Math.max(0, AVATARS.indexOf(id));
   const eyes = i % 3;
   return (

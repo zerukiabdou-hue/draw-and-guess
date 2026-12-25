@@ -8,7 +8,7 @@ import { Room } from './game.js';
 
 const app = express();
 const http = createServer(app);
-const io = new Server(http, { maxHttpBufferSize: 8192 }); // same-origin only; Vite proxies in dev
+const io = new Server(http, { maxHttpBufferSize: 131072 }); // same-origin only; Vite proxies in dev
 const rooms = new Map();
 const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 app.disable('x-powered-by');
