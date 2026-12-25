@@ -17,10 +17,14 @@ export default function Game({ state, t, lang, chat, canvasData }) {
       {state.phase === 'drawing' && me?.guessed && <Confetti />}
       {state.phase === 'drawing' && last?.system === 'guessed' && <div key={last.key} className="toast" role="status">🎉 {t.guessed(last.name, last.points)}</div>}
       <div className="panel status">
-        <span className="round">{t.round} {state.round}/{state.settings.rounds}</span>
+        <span className="round">{t.round} {state.round}<br />🏆 {state.target}</span>
         <div className="role">
           <small>{mine ? t.youAreDrawer : me?.guessed ? t.youGotIt : t.youGuess}</small>
           <strong>{state.word ? word(state.word) : <>{drawer?.name} {state.phase === 'choosing' ? t.choosing : t.isDrawing}</>}</strong>
+          {!state.word && state.hint && <div className="hint" aria-label={t.hints} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+            {state.hint[lang].map((c, i) => <span key={i} className={c === ' ' ? 'gap' : c === '_' ? '' : 'shown'}>{c === '_' || c === ' ' ? '' : c}</span>)}
+            <small>({state.hint[lang].filter(c => c !== ' ').length})</small>
+          </div>}
         </div>
         <Countdown state={state} />
       </div>

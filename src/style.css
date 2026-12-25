@@ -156,3 +156,12 @@ input[type=color]{width:46px;height:24px;border:0;background:none;cursor:pointer
 /* ===== loading splash ===== */
 .splash{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:1.8rem;font-weight:800}
 .splash img{width:110px;height:110px;animation:float 1.6s ease-in-out infinite}
+
+/* ===== goal, hints ===== */
+.goal{width:100%;text-align:center;font-weight:800;color:var(--gold)}
+.switch{height:42px;min-width:110px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:#130b36;font-weight:800}
+.switch.on{background:var(--grad);border-color:#c084fc;color:#fff}
+.hint{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:4px;margin-top:2px}
+.hint span{display:inline-block;width:18px;height:28px;border-bottom:3px solid var(--cyan);font-weight:800;line-height:26px;text-align:center}
+.hint span.gap{border:0;width:10px}.hint span.shown{color:var(--gold);border-color:var(--gold);animation:pop .5s}
+.hint small{margin-inline-start:6px}

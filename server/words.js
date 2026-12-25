@@ -9,5 +9,18 @@ const RAW = `
 📱,هاتف,phone;💻,حاسوب,computer;📷,كاميرا,camera;🎸,قيثارة,guitar;🥁,طبل,drum;⚽,كرة,ball;👟,حذاء,shoe;👑,تاج,crown;🕯️,شمعة,candle;🪜,سلم,ladder
 💡,مصباح,light bulb;📚,كتاب,book;✏️,قلم,pencil;🔨,مطرقة,hammer;🛏️,سرير,bed;🪑,كرسي,chair;🚪,باب,door;🎁,هدية,gift;🎈,بالون,balloon;🪞,مرآة,mirror
 🗼,برج,tower;🕌,مسجد,mosque;🏰,قلعة,castle;⛺,خيمة,tent;🌉,جسر,bridge;🤖,روبوت,robot;👻,شبح,ghost;🐉,تنين,dragon;🧜,حورية البحر,mermaid;👽,فضائي,alien
+🔭,تلسكوب,telescope;🔬,مجهر,microscope;🧭,بوصلة,compass;⚓,مرساة,anchor;🎡,عجلة دوارة,ferris wheel;🎢,أفعوانية,roller coaster;🪂,مظلة هبوط,parachute;🤿,غواص,diver;🚀,رائد فضاء,astronaut;🛰️,قمر صناعي,satellite
+🌪️,إعصار,tornado;🌌,مجرة,galaxy;☄️,مذنب,comet;🌘,كسوف,eclipse;🏜️,سراب,mirage;🧊,جبل جليدي,iceberg;💧,شلال,waterfall;🕳️,كهف,cave;🌫️,ضباب,fog;⚡,صاعقة,lightning
+🦩,فلامينغو,flamingo;🦘,كنغر,kangaroo;🦔,قنفذ,hedgehog;🦎,حرباء,chameleon;🦇,خفاش,bat;🐊,تمساح,crocodile;🦚,طاووس,peacock;🦦,قندس,beaver;🦥,كسلان,sloth;🪼,قنديل البحر,jellyfish
+🐫,قافلة,caravan;🦅,نسر,eagle;🦉,بومة,owl;🐜,مملكة النمل,ant colony;🐛,يرقة,caterpillar;🦀,سرطان البحر,crab;🐋,حوت أزرق,blue whale;🦏,وحيد القرن,rhinoceros;🦛,فرس النهر,hippopotamus;🐆,فهد,cheetah
+👨‍🚒,رجل إطفاء,firefighter;👨‍⚕️,طبيب أسنان,dentist;🧑‍🍳,طباخ,chef;🕵️,محقق,detective;🧙,ساحر,wizard;🏴‍☠️,قرصان,pirate;🤡,مهرج,clown;🥷,نينجا,ninja;🧑‍⚖️,قاضي,judge;🎨,رسام,painter
+🧳,حقيبة سفر,suitcase;🪤,مصيدة,trap;🧲,مغناطيس,magnet;⏳,ساعة رملية,hourglass;🪃,بومرنغ,boomerang;🧯,طفاية حريق,fire extinguisher;🪚,منشار,saw;🩺,سماعة الطبيب,stethoscope;🧵,إبرة وخيط,needle and thread;🪆,دمية,puppet
+🎻,كمان,violin;🎺,بوق,trumpet;🪗,أكورديون,accordion;🎳,بولينغ,bowling;🏹,رماية,archery;🤺,مبارزة,fencing;🏄,ركوب الأمواج,surfing;🧗,تسلق,climbing;♟️,شطرنج,chess;🎣,صيد السمك,fishing
+🗽,تمثال الحرية,statue of liberty;🔺,هرم,pyramid;🗿,تمثال,statue;🏟️,ملعب,stadium;🏭,مصنع,factory;🚨,منارة,lighthouse;🌬️,طاحونة هوائية,windmill;⛲,نافورة,fountain;🛗,مصعد,elevator;🪢,متاهة,maze
+😴,كابوس,nightmare;🤫,سر,secret;💭,حلم,dream;⚖️,عدالة,justice;🕊️,سلام,peace;🤝,صداقة,friendship;⏰,تأخر,being late;📶,انقطاع الأنترنت,no internet;🎓,تخرج,graduation;💍,عرس,wedding
+🤳,سيلفي,selfie;🤧,عطسة,sneeze;🥱,تثاؤب,yawn;🛒,تسوق,shopping;🏕️,تخييم,camping;🚦,زحمة المرور,traffic jam;🌅,شروق الشمس,sunrise;👣,آثار أقدام,footprints;👥,ظل,shadow;🪞,انعكاس,reflection
+🍲,كسكسي,couscous;🫖,إبريق الشاي,teapot;🥘,طاجين,tagine;🌴,نخلة,palm tree;🧕,خيمة بدوية,bedouin tent;🧺,حبل الغسيل,clothesline;🪣,بئر,well;🐎,فارس,knight;🧞,مارد المصباح,genie;🧛,مصاص الدماء,vampire
 `;
-export const WORDS = RAW.trim().split(/[;\n]/).map(s => { const [emoji, ar, en] = s.split(','); return { emoji, ar, en }; });
+const seen = new Set();
+export const WORDS = RAW.trim().split(/[;\n]/).map(s => { const [emoji, ar, en] = s.split(','); return { emoji, ar, en }; })
+  .filter(w => !seen.has(w.ar) && !seen.has(w.en) && seen.add(w.ar) && seen.add(w.en));

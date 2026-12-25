@@ -2,7 +2,8 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { WORDS } from './words.js';
 
 export const AVATARS = ['🦊','🐼','🐯','🐸','🐵','🦄','🐙','🐧','🦁','🐨','👾','🤖'];
-export const SETTINGS = { rounds: [1, 2, 3, 4, 5], drawTime: [30, 60, 90, 120] };
+export const SETTINGS = { drawTime: [30, 60, 90, 120], hints: [true, false] };
+export const TARGET = Number(process.env.SCORE_TARGET) || 1000; // first to reach it wins
 const MAX_PLAYERS = 12, MAX_BUCKETS = 80, MAX_OPS = 1500, MAX_POINTS = 60000;
 const HEX = /^#[0-9a-f]{6}$/i;
 const SHAPES = ['line', 'arrow', 'rect', 'ellipse', 'triangle', 'star', 'heart'];
@@ -19,11 +20,11 @@ export class Room {
   constructor(io, code, settings, onEmpty) {
     Object.assign(this, { io, code, onEmpty, players: new Map(), hostId: null, phase: 'lobby', round: 0, queue: [], drawerId: null,
       word: null, options: [], used: new Set(), ops: [], redo: [], bg: '#ffffff', points: 0, guessed: [], endsAt: 0, timer: null, reveal: null });
-    this.settings = { rounds: 3, drawTime: 60 };
+    this.settings = { drawTime: 60, hints: true };
     this.configure(settings);
   }
   configure(s = {}) {
-    for (const k of ['rounds', 'drawTime']) if (SETTINGS[k].includes(s?.[k])) this.settings[k] = s[k];
+    for (const k of ['drawTime', 'hints']) if (SETTINGS[k].includes(s?.[k])) this.settings[k] = s[k];
   }
   online() { return [...this.players.values()].filter(p => p.online); }
 
@@ -78,7 +79,7 @@ export class Room {
     this.sync();
   }
   destroy() {
-    clearTimeout(this.timer); clearTimeout(this.drawerTimer); clearTimeout(this.emptyTimer);
+    clearTimeout(this.timer); clearTimeout(this.drawerTimer); clearTimeout(this.emptyTimer); this.clearHints();
     for (const p of this.players.values()) clearTimeout(p.graceTimer);
     this.onEmpty();
   }
@@ -96,12 +97,12 @@ export class Room {
     this.phase = 'lobby'; for (const x of this.players.values()) x.score = 0; this.sync();
   }
   nextTurn() {
-    clearTimeout(this.drawerTimer);
+    clearTimeout(this.drawerTimer); this.clearHints();
+    if ([...this.players.values()].some(p => p.score >= TARGET)) return this.finish();
     if (this.online().length < 2) return this.finish();
     let next;
     while (!next) {
       if (!this.queue.length) {
-        if (this.round >= this.settings.rounds) return this.finish();
         this.round++;
         this.queue = shuffle(this.online().map(p => p.id));
       }
@@ -121,11 +122,34 @@ export class Room {
     if (this.phase !== 'choosing' || !p || p.id !== this.drawerId || !this.options[index]) return;
     this.word = this.options[index]; this.used.add(this.word); this.phase = 'drawing';
     this.wait(this.settings.drawTime * 1000, () => this.endTurn('time'));
+    this.startHints();
     this.sync();
   }
+  // hints: blanks first, then one more letter at half time and at three quarters
+  startHints() {
+    this.clearHints();
+    if (!this.settings.hints) return;
+    const spots = {};
+    this.hint = {};
+    for (const lang of ['ar', 'en']) {
+      const letters = [...this.word[lang]];
+      this.hint[lang] = letters.map(c => (c === ' ' ? ' ' : '_'));
+      spots[lang] = shuffle(letters.map((c, i) => (c === ' ' ? -1 : i)).filter(i => i >= 0));
+    }
+    this.hintTimers = [0.5, 0.75].map((at, n) => setTimeout(() => {
+      for (const lang of ['ar', 'en']) {
+        // never give away more than half of the word
+        const i = spots[lang][n];
+        if (n < Math.floor(spots[lang].length / 2)) this.hint[lang][i] = [...this.word[lang]][i];
+      }
+      this.sync();
+    }, this.settings.drawTime * 1000 * at));
+  }
+  clearHints() { this.hintTimers?.forEach(clearTimeout); this.hintTimers = null; this.hint = null; }
   endTurn(reason) {
     if (this.phase !== 'choosing' && this.phase !== 'drawing') return;
     clearTimeout(this.drawerTimer);
+    this.clearHints();
     this.phase = 'results';
     this.reveal = { word: this.word, reason, gains: this.gains };
     this.wait(TIMES.results, () => this.nextTurn());
@@ -133,7 +157,7 @@ export class Room {
   }
   finish() {
     clearTimeout(this.timer); clearTimeout(this.drawerTimer);
-    this.phase = 'final'; this.drawerId = null; this.endsAt = 0;
+    this.clearHints(); this.phase = 'final'; this.drawerId = null; this.endsAt = 0;
     this.sync();
   }
 
@@ -214,7 +238,7 @@ export class Room {
     const drawer = p.id === this.drawerId;
     return {
       code: this.code, phase: this.phase, me: p.id, hostId: this.hostId, drawerId: this.drawerId, settings: this.settings,
-      round: this.round, msLeft: Math.max(0, this.endsAt - Date.now()),
+      round: this.round, target: TARGET, hint: this.phase === 'drawing' ? this.hint ?? null : null, msLeft: Math.max(0, this.endsAt - Date.now()),
       players: [...this.players.values()].map(x => ({ id: x.id, name: x.name, avatar: x.avatar, score: x.score, online: x.online, guessed: this.guessed.includes(x.id) })),
       options: drawer && this.phase === 'choosing' ? this.options : null,
       word: (drawer || this.guessed.includes(p.id)) && this.phase === 'drawing' ? this.word : null,

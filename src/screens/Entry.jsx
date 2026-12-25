@@ -19,8 +19,12 @@ export function Stepper({ label, value, options, onChange, disabled }) {
 export function Settings({ t, value, onChange, disabled }) {
   return (
     <div className="settings">
-      <Stepper label={t.rounds} value={value.rounds} options={[1, 2, 3, 4, 5]} disabled={disabled} onChange={rounds => onChange({ ...value, rounds })} />
+      <p className="goal">🏆 {t.goal}</p>
       <Stepper label={t.time} value={value.drawTime} options={[30, 60, 90, 120]} disabled={disabled} onChange={drawTime => onChange({ ...value, drawTime })} />
+      <div className="stepper"><span>{t.hints}</span>
+        <button type="button" role="switch" aria-checked={value.hints} disabled={disabled} className={value.hints ? 'switch on' : 'switch'}
+          onClick={() => onChange({ ...value, hints: !value.hints })}>{value.hints ? t.hintsOn : t.hintsOff}</button>
+      </div>
     </div>
   );
 }
@@ -29,7 +33,7 @@ export default function Entry({ mode, t, busy, onBack, onSubmit }) {
   const [name, setName] = useState(store.get(local, 'name') || '');
   const [avatar, setAvatar] = useState(() => AVATARS[Math.floor(Math.random() * AVATARS.length)]);
   const [code, setCode] = useState(invite());
-  const [settings, setSettings] = useState({ rounds: 3, drawTime: 60 });
+  const [settings, setSettings] = useState({ drawTime: 60, hints: true });
   const create = mode === 'create';
   const submit = e => {
     e.preventDefault(); store.set(local, 'name', name);
