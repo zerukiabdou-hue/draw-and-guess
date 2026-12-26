@@ -4,6 +4,18 @@ import winner from '../assets/winner.svg';
 import { Players, Podium, Confetti, Icon, Face } from '../components/ui.jsx';
 import { toPicture } from '../components/Canvas.jsx';
 
+function Album({ t, album }) {
+  const chains = useMemo(() => album.map(c => ({ owner: c.owner, items: c.items.map(i => (i.ops ? { by: i.by, url: toPicture(i) } : i)) })), [album]);
+  return (
+    <div className="album">{chains.map((c, n) => (
+      <section key={n}>
+        <h3>📞 {t.chainOf(c.owner)}</h3>
+        {c.items.map((i, k) => <div key={k} className="link"><small>{i.by}</small>{i.url ? <img src={i.url} alt="" /> : <p>{i.text}</p>}</div>)}
+      </section>
+    ))}</div>
+  );
+}
+
 function Gallery({ t, lang, gallery }) {
   const pictures = useMemo(() => gallery.map(d => ({ ...d, url: toPicture(d) })), [gallery]);
   if (!pictures.length) return null;
@@ -21,13 +33,21 @@ function Gallery({ t, lang, gallery }) {
   );
 }
 
-export default function Final({ state, t, lang, gallery }) {
+export default function Final({ state, t, lang, gallery, album }) {
   const ranked = [...state.players].sort((a, b) => b.score - a.score);
   const winners = ranked.filter(p => p.score === ranked[0].score);
   const host = state.me === state.hostId;
   const { teams } = state.settings, [a, b] = state.teamScore;
   const title = !teams ? winners.map(w => w.name).join(' · ') : a === b ? t.draw : t.teamNames[a > b ? 0 : 1];
   const awards = [['artist', '🎨'], ['fastest', '⚡'], ['loved', '😍']].filter(([k]) => state.awards?.[k]);
+  if (album) return (
+    <div className="panel final">
+      <h2>{t.album}</h2>
+      <Album t={t} album={album} />
+      {host ? <><button className="btn wide" disabled={!state.canStart} onClick={() => socket.emit('start')}>{t.again}</button>
+        <button className="btn ghost wide" onClick={() => socket.emit('lobby')}>{t.toLobby}</button></> : <p>{t.waitHost}</p>}
+    </div>
+  );
   return (
     <section className="panel narrow final">
       <Confetti />

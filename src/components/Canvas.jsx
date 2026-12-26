@@ -81,8 +81,10 @@ function segment(g, op, from) {
   g.stroke();
 }
 
-export default function Canvas({ canDraw, t, canvasData, mode }) {
-  const oneline = mode === 'oneline', blind = mode === 'blind' && canDraw;
+export default function Canvas({ canDraw, t, canvasData, mode, turn, onStroke }) {
+  // 'turn' is the faker mode: one stroke each time it is your turn
+  const perTurn = mode === 'turn', used = useRef(null);
+  const oneline = mode === 'oneline' || perTurn, blind = mode === 'blind' && canDraw;
   const ref = useRef(null), pointer = useRef(null), pending = useRef([]), frame = useRef(0);
   const [tool, setTool] = useState({ color: COLORS[0], size: 12, erase: false, shape: null, fill: false, bucket: false });
   const names = NAMES[document.documentElement.lang] ?? NAMES.ar;
@@ -120,7 +122,8 @@ export default function Canvas({ canDraw, t, canvasData, mode }) {
   };
   const down = e => {
     if (!canDraw || pointer.current !== null) return;
-    if (oneline && canvasData.current.ops.length) return;
+    if (perTurn ? used.current === turn : oneline && canvasData.current.ops.length) return;
+    used.current = turn;
     if (tool.bucket && !oneline) {
       const [x, y] = at(e), op = { bucket: true, color: tool.color, pts: [[x, y]] };
       canvasData.current.ops.push(op); segment(g(), op, 0);
@@ -145,7 +148,7 @@ export default function Canvas({ canDraw, t, canvasData, mode }) {
     else { op.pts.push(p); segment(g(), op, op.pts.length - 2); pending.current.push(p); }
     frame.current ||= requestAnimationFrame(flush);
   };
-  const up = e => { if (e.pointerId === pointer.current) { flush(); pointer.current = null; } };
+  const up = e => { if (e.pointerId === pointer.current) { flush(); pointer.current = null; onStroke?.(); } };
   const act = type => { flush(); socket.emit('draw', { type }); };
 
   return (
@@ -180,14 +183,14 @@ export default function Canvas({ canDraw, t, canvasData, mode }) {
               <Tool label={t.clear} onClick={() => act('clear')}><Icon d={UI.clear} /></Tool>
             </div>}
           </div>
-          <div className="toolrow"><small>{t.bg}</small>
+          {!perTurn && <div className="toolrow"><small>{t.bg}</small>
             {BGS.map(c => <button key={c} aria-label={`${t.bg} ${c}`} style={{ background: c }} className={bg === c ? 'sw mini on' : 'sw mini'}
               onClick={() => socket.emit('draw', { type: 'bg', color: c })} />)}
-          </div>
+          </div>}
         </div>
       )}
       <div className={blind ? 'paper blind' : 'paper'}>
-        {(blind || (canDraw && oneline)) && <div className={blind ? 'modetag' : 'modetag top'}>{blind ? t.blindTag : t.onelineTag}</div>}
+        {(blind || (canDraw && mode === 'oneline')) && <div className={blind ? 'modetag' : 'modetag top'}>{blind ? t.blindTag : t.onelineTag}</div>}
         <canvas ref={ref} width={W} height={H} style={{ background: bg, cursor: canDraw ? 'crosshair' : 'default' }}
           onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />
 </div>

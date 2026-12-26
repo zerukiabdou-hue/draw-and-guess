@@ -38,7 +38,7 @@ export default function Lobby({ state, t, chat, blocked, onBlock }) {
         <h2>{t.lobby}<span className="dots"><i>.</i><i>.</i><i>.</i></span></h2>
         <Settings t={t} value={state.settings} disabled={!host} onChange={s => socket.emit('settings', s)} />
         {!state.settings.public && (host ? <OwnWords state={state} t={t} /> : state.customCount > 0 && <p>⭐ {t.ownWords}: {state.customCount}</p>)}
-        {host ? <button className="btn wide" disabled={!enough} onClick={() => socket.emit('start')}><Icon name="play" />{enough ? t.start : state.settings.teams ? t.need4 : t.need2}</button> : <p>{t.waitHost}</p>}
+        {host ? <button className="btn wide" disabled={!enough} onClick={() => socket.emit('start')}><Icon name="play" />{enough ? t.start : state.settings.teams ? t.need4 : ['phone', 'everyone', 'faker'].includes(state.settings.mode) ? t.need3 : t.need2}</button> : <p>{t.waitHost}</p>}
       </div>
       <Chat t={t} chat={chat} />
     </div>

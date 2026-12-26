@@ -223,3 +223,23 @@ header .chip[aria-pressed]{font-size:1rem}
 .entry .avatars{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.entry .avatars .av{min-width:0;max-width:100%;padding:2px}.entry .avatars .face{width:100%;max-width:44px;height:auto}
 
 .android{margin-top:10px;display:flex;flex-direction:column;align-items:center;gap:6px}.android .btn{text-decoration:none}
+
+/* ===== group modes ===== */
+.party{display:grid;grid-template-columns:220px minmax(0,1fr) 270px;gap:12px;align-items:start}
+.party .status{grid-column:1/-1}.party .main{min-width:0;display:flex;flex-direction:column;gap:10px}.party .stage{display:flex;flex-direction:column;gap:10px;min-width:0}
+.turn{display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center}.turn .gallery{width:100%}
+.shot{width:100%;max-width:560px;border-radius:12px;aspect-ratio:4/3}
+.say{display:flex;gap:8px;width:100%;max-width:520px}.say input{flex:1;min-width:0}
+.picks{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.gallery figure.chosen{outline:3px solid var(--gold)}
+.turnname{text-align:center;font-weight:800;color:var(--gold)}
+.album{display:flex;flex-direction:column;gap:18px;text-align:center}.album section{display:flex;flex-direction:column;gap:8px;align-items:center;padding:10px;border-radius:14px;background:var(--soft)}
+.link{width:100%;max-width:420px}.link img{width:100%;border-radius:10px}.link p{font-weight:800;font-size:1.1rem}.link small{opacity:.7}
+.option small{display:block;font-size:.75rem;color:var(--gold)}
+@media (max-width:980px){.party{grid-template-columns:minmax(0,1fr)}.party .status{order:0}.party .main{order:1}.party .side{order:2}}
+/* the group screen has its own grid, so drop the named areas used by the normal game */
+.party>*,.party .stage{grid-area:auto}
+.party .chat{height:460px}
+@media (max-width:980px){.party .chat{order:3;height:300px}}
+@media (max-width:760px){.party .board{flex-direction:column;align-items:stretch}.party .paper{order:-1;flex:none}.party .tools{width:auto}.party .sw{width:26px;height:26px}.party .toolrow{flex-wrap:wrap}}
+.panel.final{margin-inline:auto;width:100%}.final h2{text-align:center}.album+.btn{margin-top:4px}.final .album{margin-bottom:8px}
+.option small{color:#6d28d9;font-weight:800}

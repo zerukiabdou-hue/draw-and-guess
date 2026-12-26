@@ -67,7 +67,7 @@ export default function Game({ state, t, lang, chat, canvasData, blocked, onBloc
           <div className="panel sheet">
             <Countdown state={state} />
             {state.options ? (<><h2>{t.choose}</h2><p>{t.secretHint}</p><div className="options">
-              {state.options.map((w, i) => <button key={w.en} className="option" onClick={() => socket.emit('choose', i)}><span>{w.emoji}</span>{w[lang]}</button>)}
+              {state.options.map((w, i) => <button key={w.en} className="option" onClick={() => socket.emit('choose', i)}><span>{w.emoji}</span>{w[lang]}<small>{t.levels[(w.level ?? 1) - 1]}</small></button>)}
             </div></>) : <><Face id={drawer?.avatar} size={96} /><h2>{drawer?.name} {t.choosing}</h2><p>{t.getReady}</p></>}
           </div>
         </div>

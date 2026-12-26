@@ -53,8 +53,9 @@ io.on('connection', socket => {
     room = target; player = res.player;
     ack({ code: room.code, token: player.token });
     room.sync();
-    room.syncCanvas(socket);
-    if (room.phase === 'final') socket.emit('gallery', room.gallery);
+    if (room.party && room.phase !== 'final') { room.party.canvas(player); room.party.sendData(player); }
+    else room.syncCanvas(socket);
+    if (room.phase === 'final') { socket.emit('gallery', room.gallery); if (room.album) socket.emit('album', room.album); }
   };
   const on = (event, fn) => socket.on(event, (...args) => { try { fn(...args); } catch (e) { console.error(event, e); } });
   const reply = f => (typeof f === 'function' ? f : () => {});
@@ -82,6 +83,8 @@ io.on('connection', socket => {
   on('team', inRoom(() => room.switchTeam(player)));
   on('kick', inRoom(id => room.kick(player, id)));
   on('report', inRoom(id => room.report(player, id)));
+  on('submit', inRoom(data => room.party?.submit(player, data)));
+  on('vote', inRoom(choice => room.party?.vote(player, choice)));
   on('react', inRoom(emoji => room.react(player, emoji)));
   on('lobby', inRoom(() => room.toLobby(player)));
   on('choose', inRoom(i => room.choose(player, i)));

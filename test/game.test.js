@@ -32,7 +32,7 @@ try {
     await until(() => all.every(c => c.state?.phase === 'choosing'));
     const drawer = all.find(c => c.state.me === c.state.drawerId), [g1, g2] = all.filter(c => c !== drawer);
     drawers.add(drawer.state.drawerId);
-    assert.equal(drawer.state.options.length, 2);
+    assert.equal(drawer.state.options.length, 3);
     assert(!g1.state.options && !g2.state.options, 'guessers must not see options');
     g1.s.emit('choose', 0); await sleep(100);
     assert.equal(g1.state.phase, 'choosing');
@@ -101,7 +101,7 @@ try {
   await until(() => rest.every(c => c.state.phase === 'choosing'));
   // ---------- new features ----------
   const [h, p2, p3, p4] = [client(), client(), client(), client()];
-  const room = await h.ask('create', { name: 'H', cid: 'h', settings: { drawTime: 30, teams: true, mode: 'oneline', public: true, category: 'algeria' } });
+  const room = await h.ask('create', { name: 'H', cid: 'h', settings: { drawTime: 30, teams: true, mode: 'oneline', public: true, category: 'food' } });
   for (const [c, n] of [[p2, 'P2'], [p3, 'P3']]) await c.ask('join', { code: room.code, name: n, cid: n });
   const listed = await new Promise(r => h.s.emit('rooms', r));
   assert(listed.some(x => x.code === room.code), 'public room listed');
@@ -117,7 +117,7 @@ try {
   const team = c => c.state.players.find(p => p.id === c.state.me).team;
   const mate = four.find(c => c !== art && team(c) === team(art)), rivals = four.filter(c => team(c) !== team(art));
   const w = art.state.word;
-  assert(WORDS.find(x => x.en === w.en).cat === 'algeria', 'category respected');
+  assert(WORDS.find(x => x.en === w.en).cat === 'food', 'category respected');
   art.s.emit('draw', { type: 'start', color: '#111111', size: 12, x: 1, y: 1 });
   art.s.emit('draw', { type: 'start', color: '#111111', size: 12, x: 5, y: 5 });
   art.s.emit('draw', { type: 'undo' });
@@ -197,6 +197,70 @@ try {
   gu.s.emit('chat', dr.state.word.ar);
   await until(() => gu.state.phase === 'results');
   assert.deepEqual(gu.state.players.map(p => p.score).sort((a, b) => a - b), [10, 11]);
+  // ---------- group modes ----------
+  const group = async mode => {
+    const cs = [client(), client(), client()];
+    cs.forEach(c => c.s.on('party-data', d => (c.data = d)).on('album', a => (c.album = a)));
+    const r = await cs[0].ask('create', { name: 'G0', cid: mode + 0, settings: { mode, drawTime: 30, teams: true } });
+    await cs[1].ask('join', { code: r.code, name: 'G1', cid: mode + 1 });
+    cs[0].s.emit('start'); await sleep(150);
+    assert.equal(cs[0].state.phase, 'lobby', 'group modes need three players');
+    await cs[2].ask('join', { code: r.code, name: 'G2', cid: mode + 2 });
+    assert.equal(cs[0].state.settings.teams, false);
+    cs[0].s.emit('start');
+    return cs;
+  };
+  const all3 = (cs, fn) => until(() => cs.every(fn));
+  const stroke = c => c.s.emit('draw', { type: 'start', color: '#111111', size: 8, x: 10, y: 10 });
+
+  const tel = await group('phone');
+  await all3(tel, c => c.state.phase === 'write');
+  tel.forEach((c, i) => c.s.emit('submit', { text: `sentence ${i}` }));
+  await all3(tel, c => c.state.phase === 'pdraw' && c.data?.prompt?.text);
+  assert.equal(new Set(tel.map(c => c.data.prompt.text)).size, 3, 'everyone draws a different sentence');
+  tel.forEach((c, i) => assert.notEqual(c.data.prompt.text, `sentence ${i}`, 'never your own'));
+  for (const c of tel) { stroke(c); c.s.emit('submit', {}); }
+  await all3(tel, c => c.state.phase === 'describe' && c.data?.prompt?.ops?.length === 1);
+  tel.forEach((c, i) => c.s.emit('submit', { text: `guess ${i}` }));
+  await all3(tel, c => c.state.phase === 'final' && c.album);
+  assert(tel[0].album.length === 3 && tel[0].album.every(ch => ch.items.length === 3), 'three full chains');
+
+  const vote = await group('everyone');
+  for (let round = 1; round <= 3; round++) {
+    await all3(vote, c => c.state.phase === 'pdraw' && c.state.party.round === round);
+    assert(vote.every(c => c.state.party.word), 'everyone sees the word');
+    for (const c of vote) { stroke(c); c.s.emit('submit', {}); }
+    await all3(vote, c => c.state.phase === 'vote' && c.data?.entries?.length === 3);
+    vote[0].s.emit('vote', vote[0].state.party.myKey); // own drawing: ignored
+    for (const [i, c] of vote.entries()) c.s.emit('vote', vote[(i + 1) % 3].state.party.myKey);
+    await all3(vote, c => c.state.phase === 'results');
+    assert(vote[0].state.party.result.every(x => x.votes === 1));
+    if (round < 3) await until(() => vote[0].state.party?.round === round + 1, 15000);
+  }
+  await until(() => vote[0].state.phase === 'final', 15000);
+  assert(vote[0].state.players.every(p => p.score === 30));
+
+  const fk = await group('faker');
+  await all3(fk, c => c.state.phase === 'drawing' && c.state.party);
+  const liar = fk.find(c => c.state.party.isFaker);
+  assert.equal(liar.state.party.word, null, 'faker does not get the word');
+  const honest = fk.filter(c => c !== liar);
+  assert(honest.every(c => c.state.party.word));
+  for (let turn = 0; turn < 6; turn++) {
+    await all3(fk, c => c.state.phase === 'drawing' && c.state.party.turn === turn);
+    const who = fk.find(c => c.state.me === c.state.drawerId);
+    stroke(who); stroke(who); who.s.emit('submit', {});
+  }
+  await all3(fk, c => c.state.phase === 'vote');
+  honest.forEach(c => c.s.emit('vote', liar.state.me));
+  liar.s.emit('vote', honest[0].state.me);
+  await until(() => liar.state.phase === 'guess' && liar.state.party.options);
+  assert(honest.every(c => !c.state.party.options));
+  liar.s.emit('vote', honest[0].state.party.word.en);
+  await all3(fk, c => c.state.phase === 'results');
+  assert(honest[0].state.party.result.caught && honest[0].state.party.result.guessed);
+  assert.deepEqual(fk.map(c => c.state.players.find(p => p.id === c.state.me).score), fk.map(() => 10));
+  fk[2].s.emit('leave'); await until(() => fk[0].state.phase === 'final');
   console.log('ALL TESTS PASSED');
   process.exitCode = 0;
 } catch (e) {

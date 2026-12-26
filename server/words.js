@@ -32,5 +32,9 @@ const ANIMALS = ['cat','dog','elephant','giraffe','camel','sheep','fish','turtle
 const parse = (raw, cat) => raw.trim().split(/[;\n]/).map(s => { const [emoji, ar, en] = s.split(','); return { emoji, ar, en, cat: cat ?? (FOOD.includes(en) ? 'food' : ANIMALS.includes(en) ? 'animals' : 'things') }; })
 ;
 // Algerian words go first so they keep their category when a word appears twice
+// difficulty: the first lines of RAW are the everyday words, longer or two-word ones later on are the hard ones
+const easy = new Set(parse(RAW.trim().split('\n').slice(0, 10).join('\n')).map(w => w.en));
+const level = w => (easy.has(w.en) ? 1 : w.ar.includes(' ') || w.en.includes(' ') || [...w.ar].length > 6 ? 3 : 2);
 export const WORDS = [...parse(ALGERIA, 'algeria'), ...parse(RAW)]
-  .filter(w => !seen.has(w.ar) && !seen.has(w.en) && seen.add(w.ar) && seen.add(w.en));
+  .filter(w => !seen.has(w.ar) && !seen.has(w.en) && seen.add(w.ar) && seen.add(w.en))
+  .map(w => ({ ...w, level: level(w) }));

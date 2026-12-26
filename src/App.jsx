@@ -8,6 +8,7 @@ import { Logo, Icon, Spinner } from './components/ui.jsx';
 import Home from './screens/Home.jsx';
 import Entry from './screens/Entry.jsx';
 import Lobby from './screens/Lobby.jsx';
+import Party from './screens/Party.jsx';
 import Game from './screens/Game.jsx';
 import Final from './screens/Final.jsx';
 
@@ -27,6 +28,8 @@ export default function App() {
   useEffect(() => { setMusic(music && !mute); store.set(local, 'music', music ? '1' : '0'); }, [music, mute]);
   const [blocked, setBlocked] = useState([]);
   const [gallery, setGallery] = useState([]);
+  const [partyData, setPartyData] = useState({});
+  const [album, setAlbum] = useState(null);
   useEffect(() => { setMuted(mute); store.set(local, 'mute', mute ? '1' : '0'); }, [mute]);
 
   useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; document.title = T[lang].docTitle; store.set(local, 'lang', lang); }, [lang]);
@@ -47,12 +50,12 @@ export default function App() {
     const onCanvas = d => { canvasData.current = d; window.dispatchEvent(new Event('canvas-sync')); };
     const off = () => setConnected(false);
     const onKicked = () => { store.set(session, 'seat', null); history.replaceState(null, '', location.pathname); setState(null); setScreen('home'); setError('kicked'); };
-    socket.on('kicked', onKicked).on('gallery', setGallery);
+    socket.on('kicked', onKicked).on('gallery', setGallery).on('party-data', setPartyData).on('album', setAlbum);
     socket.on('online', setOnline);
     socket.emit('online?', setOnline);
     socket.on('connect', rejoin).on('disconnect', off).on('state', onState).on('chat', onChat).on('canvas', onCanvas);
     if (socket.connected) rejoin();
-    return () => { socket.off('kicked', onKicked).off('gallery', setGallery); socket.off('online', setOnline); socket.off('connect', rejoin).off('disconnect', off).off('state', onState).off('chat', onChat).off('canvas', onCanvas); };
+    return () => { socket.off('kicked', onKicked).off('gallery', setGallery).off('party-data', setPartyData).off('album', setAlbum); socket.off('online', setOnline); socket.off('connect', rejoin).off('disconnect', off).off('state', onState).off('chat', onChat).off('canvas', onCanvas); };
   }, []);
 
   useEffect(() => { if (state?.phase === 'final') beep([523, 659, 784, 1047, 784, 1047]); if (state?.phase === 'drawing') beep([440, 660]); }, [state?.phase]);
@@ -70,7 +73,7 @@ export default function App() {
       if (res.error) return setError(res.error);
       store.set(session, 'seat', JSON.stringify({ code: res.code, token: res.token }));
       history.replaceState(null, '', `?room=${res.code}`);
-      setChat([]); setBlocked([]); setGallery([]);
+      setChat([]); setBlocked([]); setGallery([]); setAlbum(null); setPartyData({});
     });
   };
   const leave = () => {
@@ -100,8 +103,9 @@ export default function App() {
           onPick={code => { history.replaceState(null, '', `?room=${code}`); setError(''); setScreen('join'); }} />}
         {!state && screen !== 'home' && <Entry mode={screen} t={t} busy={busy} onBack={() => { setScreen('home'); setError(''); history.replaceState(null, '', location.pathname); }} onSubmit={enter} />}
         {state?.phase === 'lobby' && <Lobby state={state} t={t} chat={visible} blocked={blocked} onBlock={toggleBlock} />}
-        {state && !['lobby', 'final'].includes(state.phase) && <Game state={state} t={t} lang={lang} chat={visible} canvasData={canvasData} blocked={blocked} onBlock={toggleBlock} />}
-        {state?.phase === 'final' && <Final state={state} t={t} lang={lang} gallery={gallery} />}
+        {state && !['lobby', 'final'].includes(state.phase) && (state.party ? <Party state={state} t={t} lang={lang} chat={visible} canvasData={canvasData} data={partyData} blocked={blocked} onBlock={toggleBlock} />
+          : <Game state={state} t={t} lang={lang} chat={visible} canvasData={canvasData} blocked={blocked} onBlock={toggleBlock} />)}
+        {state?.phase === 'final' && <Final state={state} t={t} lang={lang} gallery={gallery} album={state.partyKind === 'phone' ? album : null} />}
       </main>
     </div>
   );

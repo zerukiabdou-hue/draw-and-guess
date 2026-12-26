@@ -16,6 +16,8 @@ export function Stepper({ label, value, options, onChange, disabled }) {
   );
 }
 
+const PARTY = ['phone', 'everyone', 'faker'];
+
 export function Settings({ t, value, onChange, disabled, compact }) {
   const pick = (key, label, names) => (
     <label className="pick">{label}
@@ -38,14 +40,15 @@ export function Settings({ t, value, onChange, disabled, compact }) {
       {!compact && pick('mode', t.mode, t.modes)}
       {!compact && pick('category', t.category, t.categories)}
       {toggle('hints', t.hints)}
-      {toggle('teams', t.teams)}
+      {!PARTY.includes(value.mode) && toggle('teams', t.teams)}
+      {t.modeHelp[value.mode] && <p className="note">{t.modeHelp[value.mode]}</p>}
       {toggle('public', t.publicRoom)}
       {value.public && <p className="note">{t.publicNote}</p>}
     </div>
   );
 }
 
-const EMOJI = { normal: '🎨', blind: '🙈', oneline: '➰', all: '🌍', food: '🍕', animals: '🐪', algeria: '🇩🇿', things: '🏠' };
+const EMOJI = { normal: '🎨', blind: '🙈', oneline: '➰', phone: '📞', everyone: '👥', faker: '🕵️', all: '🌍', food: '🍕', animals: '🐪', algeria: '🇩🇿', things: '🏠' };
 function Tiles({ label, names, value, onPick }) {
   return (
     <div className="tiles"><span className="muted">{label}</span>
@@ -97,7 +100,7 @@ export default function Entry({ mode, t, busy, onBack, onSubmit }) {
 
   const options = (
     <div className="col">
-      <Tiles label={t.mode} names={t.modes} value={settings.mode} onPick={v => setSettings({ ...settings, mode: v })} />
+      <Tiles label={t.mode} names={t.modes} value={settings.mode} onPick={v => setSettings({ ...settings, mode: v, teams: PARTY.includes(v) ? false : settings.teams })} />
       <Tiles label={t.category} names={t.categories} value={settings.category} onPick={v => setSettings({ ...settings, category: v })} />
       <Settings t={t} value={settings} onChange={setSettings} compact />
     </div>
