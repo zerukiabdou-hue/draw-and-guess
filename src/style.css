@@ -254,3 +254,6 @@ header .chip[aria-pressed]{font-size:1rem}
 .teamscore{flex-wrap:wrap}.teamscore span{min-width:70px}
 /* narrow ranking column: keep the name readable, moderation buttons go on their own line */
 @media (min-width:981px){.side .players li{flex-wrap:wrap;row-gap:2px}.side .pname{flex:1;min-width:60px}.side .acts{width:100%;justify-content:flex-end}}
+
+header select.chip{padding:6px 8px;cursor:pointer;max-width:130px}header select.chip option{background:#130b36}
+@media (max-width:560px){header select.chip{font-size:.8rem;max-width:92px;padding:6px 4px}}

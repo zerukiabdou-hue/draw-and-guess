@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { socket } from './socket.js';
 import { T } from './i18n.js';
 import { beep, setMuted } from './fx.js';
-import { setMusic } from './music.js';
+import { setMusic, TRACKS } from './music.js';
 import { store, session, local, invite, clientId } from './store.js';
 import { Logo, Icon, Spinner } from './components/ui.jsx';
 import Home from './screens/Home.jsx';
@@ -24,8 +24,9 @@ export default function App() {
   const [online, setOnline] = useState(null);
   const [busy, setBusy] = useState(false);
   const [mute, setMute] = useState(store.get(local, 'mute') === '1');
-  const [music, setMusicOn] = useState(store.get(local, 'music') !== '0');
-  useEffect(() => { setMusic(music && !mute); store.set(local, 'music', music ? '1' : '0'); }, [music, mute]);
+  // 'calm', 'jazz', 'rock' or 'off'
+  const [music, setMusicChoice] = useState(() => { const v = store.get(local, 'music'); return v === 'off' || v === '0' ? 'off' : TRACKS.includes(v) ? v : 'calm'; });
+  useEffect(() => { setMusic(music !== 'off' && !mute, music); store.set(local, 'music', music); }, [music, mute]);
   const [blocked, setBlocked] = useState([]);
   const [gallery, setGallery] = useState([]);
   const [partyData, setPartyData] = useState({});
@@ -90,8 +91,9 @@ export default function App() {
         <Logo />
         <div>
           <button className="chip" aria-pressed={mute} aria-label={mute ? t.unmute : t.mute} title={mute ? t.unmute : t.mute} onClick={() => setMute(!mute)}>{mute ? '🔇' : '🔊'}</button>
-          <button className="chip" aria-pressed={music} aria-label={t.music} title={t.music} style={{ opacity: music && !mute ? 1 : 0.45 }}
-            onClick={() => { setMusicOn(mute || !music); setMute(false); }}>🎵</button>
+          <select className="chip music" aria-label={t.music} title={t.music} value={music} onChange={e => { setMusicChoice(e.target.value); if (e.target.value !== 'off') setMute(false); }}>
+            {[...TRACKS, 'off'].map(k => <option key={k} value={k}>{t.tracks[k]}</option>)}
+          </select>
           <button className="chip" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}><Icon name="globe" size={16} />{lang === 'ar' ? 'English' : 'العربية'}</button>
           {state && <button className="chip danger" onClick={leave}><Icon name="exit" size={16} />{t.leave}</button>}
         </div>

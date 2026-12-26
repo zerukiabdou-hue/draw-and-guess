@@ -1,5 +1,6 @@
 export const T = {
   ar: {
+    tracks: { calm: '🎵 هادية', jazz: '🎷 جاز', rock: '🎸 روك', off: '🔕 بلا موسيقى' },
     teamCount: 'عدد الفرق', steal: 'سرقة الكلمة', shuffle: 'خلط عشوائي', teamName: 'اسم الفريق', moveTo: 'انقل', needTeams: n => `يلزم ${n} لاعبين، زوج في كل فريق`, stealNow: 'اسرق الكلمة! 🥷', stealOpen: '🥷 السرقة مفتوحة للفرق الأخرى', stolen: 'تسرقت الكلمة! 🥷',
     need3: 'يلزم 3 لاعبين على الأقل', step: 'المرحلة', writeSentence: 'اكتب جملة والآخرين يرسموها', describe: 'واش تشوف في هذا الرسم؟', sentenceHint: 'مثلاً: قط يسوق طوموبيل',
     waitOthers: 'نستناو الآخرين', finished: 'كملت', voteBest: 'صوّت على أحسن رسمة', voteThis: 'صوّت', yours: 'رسمتك', votes: n => `${n} صوت`, nextGame: 'تلعب في اللعبة الجاية',
@@ -34,6 +35,7 @@ export const T = {
     errors: { noRoom: 'الغرفة غير موجودة', full: 'الغرفة ممتلئة', name: 'اكتب اسمك', busy: 'Doodlio لا يستجيب، حاول مرة أخرى', kicked: 'تم إخراجك من الغرفة', banned: 'لا يمكنك العودة إلى هذه الغرفة' }
   },
   en: {
+    tracks: { calm: '🎵 Calm', jazz: '🎷 Jazz', rock: '🎸 Rock', off: '🔕 No music' },
     teamCount: 'Teams', steal: 'Word stealing', shuffle: 'Shuffle', teamName: 'Team name', moveTo: 'Move', needTeams: n => `Needs ${n} players, two per team`, stealNow: 'Steal the word! 🥷', stealOpen: '🥷 Other teams can steal now', stolen: 'Word stolen! 🥷',
     need3: 'At least 3 players needed', step: 'Step', writeSentence: 'Write a sentence for others to draw', describe: 'What do you see in this drawing?', sentenceHint: 'e.g. a cat driving a car',
     waitOthers: 'Waiting for the others', finished: 'Done', voteBest: 'Vote for the best drawing', voteThis: 'Vote', yours: 'Yours', votes: n => `${n} votes`, nextGame: 'You join the next game',
