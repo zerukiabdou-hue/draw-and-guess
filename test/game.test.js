@@ -5,7 +5,7 @@ import { io } from 'socket.io-client';
 import { WORDS } from '../server/words.js';
 
 const PORT = 3457, url = `http://localhost:${PORT}`;
-const server = spawn('node', ['server/index.js'], { env: { ...process.env, PORT, SCORE_TARGET: 220 }, stdio: 'inherit' });
+const server = spawn('node', ['server/index.js'], { env: { ...process.env, PORT, SCORE_TARGET: 30 }, stdio: 'inherit' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const until = async (fn, ms = 15000) => { const end = Date.now() + ms; while (!fn()) { assert(Date.now() < end, 'timeout'); await sleep(20); } };
 
@@ -70,13 +70,13 @@ try {
     const score = c => c.state.players.find(p => p.id === c.state.me).score;
     const s1 = score(g1), s2 = score(g2), sd = score(drawer);
     g1.s.emit('chat', word.ar);
-    await until(() => score(g1) === s1 + 100);
+    await until(() => score(g1) === s1 + 10);
     g1.s.emit('chat', word.ar); await sleep(150);
-    assert.equal(score(g1), s1 + 100, 'scored twice');
+    assert.equal(score(g1), s1 + 10, 'scored twice');
     g2.s.emit('chat', word.en);
     await until(() => all.every(c => c.state.phase === 'results'));
-    assert.equal(score(g2), s2 + 70);
-    assert.equal(score(drawer), sd + 50);
+    assert.equal(score(g2), s2 + 9);
+    assert.equal(score(drawer), sd + 13);
   }
   assert.equal(drawers.size, 3, 'everyone draws once before anyone draws twice');
   await until(() => all.every(c => c.state.phase === 'final'));
@@ -134,7 +134,7 @@ try {
   let album; h.s.on('gallery', g => (album = g));
   mate.s.emit('chat', w.ar);
   await until(() => four.every(c => c.state.phase === 'results'));
-  assert.equal(h.state.teamScore[team(art)], 150);
+  assert.equal(h.state.teamScore[team(art)], 21);
   // both teams sit at 150 of 220, so a third turn decides the game
   for (let turn = 2; turn <= 3; turn++) {
     await until(() => four.every(c => c.state.phase === 'choosing'));
@@ -171,6 +171,32 @@ try {
   await until(() => v.state.phase === 'choosing' && m.state.phase === 'choosing');
   const chooser = [v, m].find(c => c.state.options);
   assert(chooser.state.options.some(o => o.cat === 'custom'), 'own word offered');
+  // profile photos
+  const pic = 'data:image/jpeg;base64,' + Buffer.from([0xff, 0xd8, 0xff, 0xd9]).toString('base64');
+  const [e, f] = [client(), client()];
+  const r4 = await e.ask('create', { name: 'E', cid: 'e', photo: pic, settings: {} });
+  await f.ask('join', { code: r4.code, name: 'F', cid: 'f', photo: 'data:text/html;base64,PHNjcmlwdD4=' });
+  await until(() => e.state?.players.length === 2);
+  const [pe, pf] = e.state.players;
+  assert(pe.avatar.startsWith('/avatar/') && !pf.avatar.startsWith('/'), 'only real JPEG data accepted');
+  assert.equal((await fetch(url + pe.avatar)).headers.get('content-type'), 'image/jpeg');
+  e.s.emit('settings', { public: true });
+  await until(() => !e.state.players[0].avatar.startsWith('/'));
+  assert.equal((await fetch(url + pe.avatar)).status, 404, 'photo removed when the room goes public');
+  // the host chooses the winning score
+  const [m1, m2] = [client(), client()];
+  const r5 = await m1.ask('create', { name: 'M1', cid: 'm1', settings: { target: 200 } });
+  await m2.ask('join', { code: r5.code, name: 'M2', cid: 'm2' });
+  m1.s.emit('settings', { target: -5 });
+  m1.s.emit('start');
+  await until(() => m1.state?.phase === 'choosing' && m2.state?.phase === 'choosing');
+  const dr = [m1, m2].find(c => c.state.options), gu = dr === m1 ? m2 : m1;
+  assert.equal(dr.state.settings.target, 200, 'invalid values ignored');
+  dr.s.emit('choose', 0);
+  await until(() => gu.state.phase === 'drawing');
+  gu.s.emit('chat', dr.state.word.ar);
+  await until(() => gu.state.phase === 'results');
+  assert.deepEqual(gu.state.players.map(p => p.score).sort((a, b) => a - b), [10, 11]);
   console.log('ALL TESTS PASSED');
   process.exitCode = 0;
 } catch (e) {

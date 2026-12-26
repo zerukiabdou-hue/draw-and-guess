@@ -4,15 +4,21 @@ import { randomInt } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { Server } from 'socket.io';
-import { Room } from './game.js';
+import { Room, PHOTOS } from './game.js';
 
 const app = express();
 const http = createServer(app);
-const io = new Server(http, { maxHttpBufferSize: 131072 }); // same-origin only; Vite proxies in dev
+const io = new Server(http, { maxHttpBufferSize: 32768 }); // same-origin only; Vite proxies in dev
 const rooms = new Map();
 const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 app.disable('x-powered-by');
 app.get('/health', (_req, res) => res.send('ok'));
+app.get('/avatar/:id', (req, res) => {
+  const bytes = PHOTOS.get(req.params.id);
+  if (!bytes) return res.sendStatus(404);
+  res.set({ 'Content-Type': 'image/jpeg', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=3600' }).send(bytes);
+});
+app.use('/.well-known', express.static(path.join(dist, '.well-known'))); // links the Android app to the site
 app.use(express.static(dist));
 app.use((_req, res) => res.sendFile(path.join(dist, 'index.html')));
 
@@ -58,7 +64,7 @@ io.on('connection', socket => {
     const code = newCode();
     const r = new Room(io, code, data?.settings, () => rooms.delete(code));
     rooms.set(code, r);
-    enter(r, { name: data?.name, avatar: data?.avatar, cid: data?.cid }, reply(ack));
+    enter(r, { name: data?.name, avatar: data?.avatar, cid: data?.cid, photo: data?.photo }, reply(ack));
     if (!r.players.size) rooms.delete(code);
   });
   on('join', (data, ack) => {

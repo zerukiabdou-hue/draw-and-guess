@@ -8,7 +8,7 @@ const FUR = ['#fb923c','#e2e8f0','#facc15','#4ade80','#c08457','#f9a8d4','#f8717
 
 // original cat avatars, one look per server avatar id
 export function Face({ id, size = 40 }) {
-  if (typeof id === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(id)) return <img className="face custom-face" src={id} width={size} height={size} alt="" />;
+  if (id?.startsWith('/avatar/') || id?.startsWith('data:')) return <img className="face photo" src={id} width={size} height={size} alt="" />;
   const i = Math.max(0, AVATARS.indexOf(id));
   const eyes = i % 3;
   return (
@@ -103,7 +103,7 @@ export function Countdown({ state }) {
     tick(); const id = setInterval(tick, 250);
     return () => clearInterval(id);
   }, [state]);
-  return <b className={left <= 10 ? 'timer low' : 'timer'}><Icon name="clock" />00:{String(left).padStart(2, '0')}</b>;
+  return <b className={left <= 10 ? 'timer low' : 'timer'}><Icon name="clock" />{String(Math.floor(left / 60)).padStart(2, '0')}:{String(left % 60).padStart(2, '0')}</b>;
 }
 
 export function Podium({ entries, t }) {

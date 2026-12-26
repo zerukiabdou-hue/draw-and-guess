@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import room from '../assets/room.svg';
 import { AVATARS, Face, Icon, Spinner } from '../components/ui.jsx';
 import { store, local, invite } from '../store.js';
+import { shrinkPhoto } from '../photo.js';
 
 export function Stepper({ label, value, options, onChange, disabled }) {
   const i = options.indexOf(value);
@@ -16,7 +16,7 @@ export function Stepper({ label, value, options, onChange, disabled }) {
   );
 }
 
-export function Settings({ t, value, onChange, disabled }) {
+export function Settings({ t, value, onChange, disabled, compact }) {
   const pick = (key, label, names) => (
     <label className="pick">{label}
       <select disabled={disabled} value={value[key]} onChange={e => onChange({ ...value, [key]: e.target.value })}>
@@ -32,11 +32,11 @@ export function Settings({ t, value, onChange, disabled }) {
   );
   return (
     <div className="settings">
-      <p className="goal">🏆 {value.teams ? t.teamGoal : t.goal}</p>
+      <p className="goal">🏆 {value.teams ? t.teamGoal(value.target) : t.goal(value.target)}</p>
+      <Stepper label={t.targetLabel} value={value.target} options={[60, 120, 200, 300]} disabled={disabled} onChange={target => onChange({ ...value, target })} />
       <Stepper label={t.time} value={value.drawTime} options={[30, 60, 90, 120]} disabled={disabled} onChange={drawTime => onChange({ ...value, drawTime })} />
-      <Stepper label="نقاط الفوز" value={value.winTarget ?? 120} options={[60, 120, 200, 300]} disabled={disabled} onChange={winTarget => onChange({ ...value, winTarget })} />
-      {pick('mode', t.mode, t.modes)}
-      {pick('category', t.category, t.categories)}
+      {!compact && pick('mode', t.mode, t.modes)}
+      {!compact && pick('category', t.category, t.categories)}
       {toggle('hints', t.hints)}
       {toggle('teams', t.teams)}
       {toggle('public', t.publicRoom)}
@@ -45,24 +45,71 @@ export function Settings({ t, value, onChange, disabled }) {
   );
 }
 
+const EMOJI = { normal: '🎨', blind: '🙈', oneline: '➰', all: '🌍', food: '🍕', animals: '🐪', algeria: '🇩🇿', things: '🏠' };
+function Tiles({ label, names, value, onPick }) {
+  return (
+    <div className="tiles"><span className="muted">{label}</span>
+      <div>{Object.entries(names).map(([k, v]) => (
+        <button type="button" key={k} aria-pressed={value === k} className={value === k ? 'tile on' : 'tile'} onClick={() => onPick(k)}>
+          <b>{EMOJI[k]}</b>{v.replace(/\p{Extended_Pictographic}|\p{Regional_Indicator}/gu, '').trim()}
+        </button>))}
+      </div>
+    </div>
+  );
+}
+
 export default function Entry({ mode, t, busy, onBack, onSubmit }) {
   const [name, setName] = useState(store.get(local, 'name') || '');
-  const [avatar, setAvatar] = useState(() => store.get(local, 'avatar') || AVATARS[Math.floor(Math.random() * AVATARS.length)]);
-  const [photoError, setPhotoError] = useState('');
+  const [avatar, setAvatar] = useState(() => AVATARS[Math.floor(Math.random() * AVATARS.length)]);
+  const [photo, setPhoto] = useState(() => store.get(local, 'photo') || '');
+  const [photoError, setPhotoError] = useState(false);
   const [code, setCode] = useState(invite());
-  const [settings, setSettings] = useState({ drawTime: 60, winTarget: 120, hints: true, mode: 'normal', category: 'all', teams: false, public: false });
+  const [settings, setSettings] = useState({ drawTime: 60, hints: true, mode: 'normal', category: 'all', teams: false, public: false, target: 120 });
   const create = mode === 'create';
-  const submit = e => {
-    e.preventDefault(); store.set(local, 'name', name); store.set(local, 'avatar', avatar);
-    onSubmit(mode, { name, avatar, code, settings });
+  const choosePhoto = async e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try { const data = await shrinkPhoto(file); setPhoto(data); store.set(local, 'photo', data); setPhotoError(false); }
+    catch { setPhotoError(true); }
   };
-  return (
-    <form className="panel narrow" onSubmit={submit}>
-      <div className="entry-heading"><img className="illus" src={room} alt="" /><div><span className="eyebrow">DOODLIO • PLAY WITH FRIENDS</span><h2>{create ? t.create : t.join}</h2><p>جهّز شخصيتك واضبط غرفتك قبل الانطلاق</p></div></div>
-      <section className="profile-card"><div className="profile-preview"><Face id={avatar} size={76} /><span>معاينة الشخصية</span></div><div className="profile-fields"><label>{t.name}<input required maxLength={16} value={name} onChange={e => setName(e.target.value)} autoFocus /></label><label className="upload-photo">📷 اختر صورة من جهازك<input type="file" accept="image/png,image/jpeg,image/webp" onChange={async e => { const file=e.target.files?.[0]; if(!file)return; if(file.size>8*1024*1024){setPhotoError('حجم الصورة كبير، اختر صورة أقل من 8MB');return;} try { const img=new Image(); const url=URL.createObjectURL(file); img.onload=()=>{const c=document.createElement('canvas');c.width=128;c.height=128;const x=c.getContext('2d');const scale=Math.max(128/img.width,128/img.height);const w=img.width*scale,h=img.height*scale;x.drawImage(img,(128-w)/2,(128-h)/2,w,h);const data=c.toDataURL('image/jpeg',.72);setAvatar(data);setPhotoError('');URL.revokeObjectURL(url);};img.onerror=()=>{setPhotoError('تعذر قراءة الصورة');URL.revokeObjectURL(url);};img.src=url;}catch{setPhotoError('تعذر تحميل الصورة');} }} /></label>{photoError&&<small className="photo-error">{photoError}</small>}</div></section>
-      <details className="avatar-picks"><summary>أو اختر شخصية جاهزة</summary><div className="avatars">{AVATARS.map(a => <button type="button" key={a} aria-label={`${t.avatar} ${AVATARS.indexOf(a) + 1}`} aria-pressed={a === avatar} className={a === avatar ? 'av on' : 'av'} onClick={() => setAvatar(a)}><Face id={a} size={38} /></button>)}</div></details>
+  const submit = e => {
+    e.preventDefault(); store.set(local, 'name', name);
+    onSubmit(mode, { name, avatar, photo, code, settings });
+  };
+
+  const profile = (
+    <div className="col profile">
+      <div className="preview">
+        <Face id={photo || avatar} size={108} />
+        <label className="upload">📷 {t.upload}<input type="file" accept="image/*" onChange={choosePhoto} /></label>
+        {photo && <button type="button" className="chip" onClick={() => { setPhoto(''); store.set(local, 'photo', null); }}>{t.removePhoto}</button>}
+        {photoError && <p className="note">{t.badPhoto}</p>}
+        {photo && settings.public && create && <p className="note">{t.photoPublic}</p>}
+      </div>
+      <label>{t.name}<input required maxLength={16} value={name} onChange={e => setName(e.target.value)} /></label>
+      <span className="muted">{t.avatar}</span>
+      <div className="avatars">{AVATARS.map((a, i) => <button type="button" key={a} aria-label={`${t.avatar} ${i + 1}`} aria-pressed={!photo && a === avatar}
+        className={!photo && a === avatar ? 'av on' : 'av'} onClick={() => { setAvatar(a); setPhoto(''); store.set(local, 'photo', null); }}><Face id={a} size={44} /></button>)}</div>
       {!create && <label>{t.code}<input className="codein" required maxLength={6} dir="ltr" value={code} onChange={e => setCode(e.target.value.toUpperCase())} /></label>}
-      {create && <section className="room-settings-card"><h3>⚙️ إعدادات الغرفة</h3><Settings t={t} value={settings} onChange={setSettings} /></section>}
+    </div>
+  );
+
+  const options = (
+    <div className="col">
+      <Tiles label={t.mode} names={t.modes} value={settings.mode} onPick={v => setSettings({ ...settings, mode: v })} />
+      <Tiles label={t.category} names={t.categories} value={settings.category} onPick={v => setSettings({ ...settings, category: v })} />
+      <Settings t={t} value={settings} onChange={setSettings} compact />
+    </div>
+  );
+
+  return (
+    <form className={`panel entry ${create ? 'd3' : 'narrow'}`} onSubmit={submit}>
+      <h2>{create ? t.create : t.join}</h2>
+      <div className="cols">
+        {profile}
+        {create && options}
+      </div>
       {busy ? <Spinner label={t.connecting} /> : <button className="btn">{create ? t.create : t.joinBtn}</button>}
       <button type="button" className="chip" onClick={onBack}>{t.back}</button>
     </form>

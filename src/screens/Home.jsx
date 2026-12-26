@@ -23,6 +23,17 @@ function PublicRooms({ t, onPick }) {
   );
 }
 
+function Android({ t }) {
+  // hidden inside the Android app itself or an installed web app
+  if (navigator.userAgent.includes('DoodlioApp') || matchMedia('(display-mode: standalone)').matches) return null;
+  return (
+    <div className="android">
+      <a className="btn ghost" href="/doodlio.apk" download="Doodlio.apk">📱 {t.android}</a>
+      <small>{t.androidHelp}</small>
+    </div>
+  );
+}
+
 export default function Home({ t, online, onCreate, onJoin, onPick }) {
   return (
     <>
@@ -36,6 +47,7 @@ export default function Home({ t, online, onCreate, onJoin, onPick }) {
             <button className="btn" onClick={onCreate}><Icon name="plus" />{t.create}</button>
             <button className="btn ghost" onClick={onJoin}><Icon name="link" />{t.join}</button>
           </div>
+          <Android t={t} />
         </div>
         <div className="hero-art">
           <img src={mascot} alt={t.mascotAlt} />

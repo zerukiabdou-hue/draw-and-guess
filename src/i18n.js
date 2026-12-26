@@ -1,6 +1,8 @@
 export const T = {
   ar: {
-    on: 'مفعّل', off: 'متوقف', teamGoal: 'أول فريق يصل إلى 1000 نقطة يربح', mode: 'نمط اللعب', modes: { normal: 'عادي', blind: 'رسم أعمى 🙈', oneline: 'خط واحد ➰' },
+    music: 'الموسيقى', android: 'حمّل تطبيق أندرويد (APK)', androidHelp: 'بعد التحميل افتح الملف واسمح بالتثبيت',
+    upload: 'حط صورتك', removePhoto: 'نحي الصورة', badPhoto: 'هذه الصورة لا تُفتح، جرب أخرى', photoPublic: 'في الغرف العامة تظهر القطة بدل صورتك', stepYou: 'شخصيتك', stepRoom: 'الغرفة', next: 'التالي',
+    on: 'مفعّل', off: 'متوقف', teamGoal: n => `أول فريق يصل إلى ${n} نقطة يربح`, targetLabel: 'نقاط الفوز', mode: 'نمط اللعب', modes: { normal: 'عادي', blind: 'رسم أعمى 🙈', oneline: 'خط واحد ➰' },
     category: 'صنف الكلمات', categories: { all: 'كل الأصناف', food: 'ماكلة', animals: 'حيوانات', algeria: 'جزائريات 🇩🇿', things: 'أشياء وأماكن' },
     teams: 'فريق ضد فريق', teamNames: ['الفريق البنفسجي', 'الفريق السماوي'], switchTeam: 'بدّل الفريق', need4: 'كل فريق يحتاج لاعبين على الأقل', otherTeam: 'دور الفريق الآخر، تفرّج',
     publicRoom: 'غرفة عامة', publicNote: 'أي شخص يمكنه رؤيتها والدخول إليها. الكلمات الخاصة متوقفة فيها.', publicRooms: 'غرف عامة', noPublic: 'لا توجد غرف عامة الآن', playing: 'يلعبون', waiting: 'في الانتظار',
@@ -8,7 +10,7 @@ export const T = {
     react: 'تفاعل', blindTag: '🙈 رسم أعمى: ارسم دون أن ترى', onelineTag: '➰ خط واحد: لا ترفع إصبعك', album: 'ألبوم الرسومات', download: 'تحميل', draw: 'تعادل!', sec: 'ثانية',
     awards: { artist: 'أحسن رسام', fastest: 'أسرع مخمّن', loved: 'محبوب الجمهور' },
     close: w => `«${w}» قريب جداً!`, reported: n => `تم الإبلاغ عن ${n}`,
-    hints: 'التلميحات', hintsOn: '💡 مفعّلة', hintsOff: 'متوقفة', goal: 'أول من يصل إلى 1000 نقطة يربح',
+    hints: 'التلميحات', hintsOn: '💡 مفعّلة', hintsOff: 'متوقفة', goal: n => `أول من يصل إلى ${n} نقطة يربح`,
     docTitle: 'Doodlio | ارسم، خمّن، واربح!', loading: 'Doodlio يتحمّل…',
     tagline: 'ارسم، خمّن، واربح مع صحابك',
     headline: 'ارسم، خمّن، واربح!', lead: 'تحدّى أصدقاءك في لعبة الرسم والتخمين أونلاين', onlineNow: 'متصلون الآن', connecting: 'جارٍ الاتصال…', mascotAlt: 'قط يحمل قلم رصاص', copyShort: 'نسخ',
@@ -26,7 +28,9 @@ export const T = {
     errors: { noRoom: 'الغرفة غير موجودة', full: 'الغرفة ممتلئة', name: 'اكتب اسمك', busy: 'Doodlio لا يستجيب، حاول مرة أخرى', kicked: 'تم إخراجك من الغرفة', banned: 'لا يمكنك العودة إلى هذه الغرفة' }
   },
   en: {
-    on: 'On', off: 'Off', teamGoal: 'First team to 1000 points wins', mode: 'Game mode', modes: { normal: 'Normal', blind: 'Blind drawing 🙈', oneline: 'One line ➰' },
+    music: 'Music', android: 'Download the Android app (APK)', androidHelp: 'Open the downloaded file and allow the install',
+    upload: 'Add your photo', removePhoto: 'Remove photo', badPhoto: "Can't open this image, try another", photoPublic: 'Public rooms show a cat instead of your photo', stepYou: 'You', stepRoom: 'Room', next: 'Next',
+    on: 'On', off: 'Off', teamGoal: n => `First team to ${n} points wins`, targetLabel: 'Winning score', mode: 'Game mode', modes: { normal: 'Normal', blind: 'Blind drawing 🙈', oneline: 'One line ➰' },
     category: 'Word category', categories: { all: 'All', food: 'Food', animals: 'Animals', algeria: 'Algerian 🇩🇿', things: 'Things & places' },
     teams: 'Team vs team', teamNames: ['Purple team', 'Cyan team'], switchTeam: 'Switch team', need4: 'Each team needs 2 players', otherTeam: "Other team's turn, just watch",
     publicRoom: 'Public room', publicNote: 'Anyone can see and join it. Own words are off.', publicRooms: 'Public rooms', noPublic: 'No public rooms right now', playing: 'Playing', waiting: 'Waiting',
@@ -34,7 +38,7 @@ export const T = {
     react: 'React', blindTag: "🙈 Blind: draw without seeing", onelineTag: '➰ One line: do not lift your finger', album: 'Drawing album', download: 'Download', draw: "It's a tie!", sec: 's',
     awards: { artist: 'Best artist', fastest: 'Fastest guesser', loved: 'Crowd favourite' },
     close: w => `"${w}" is very close!`, reported: n => `You reported ${n}`,
-    hints: 'Hints', hintsOn: '💡 On', hintsOff: 'Off', goal: 'First to 1000 points wins',
+    hints: 'Hints', hintsOn: '💡 On', hintsOff: 'Off', goal: n => `First to ${n} points wins`,
     docTitle: 'Doodlio | Draw, guess and win!', loading: 'Doodlio is loading…',
     tagline: 'Draw, guess and win with your friends',
     headline: 'Draw, guess and win!', lead: 'Challenge your friends in an online drawing and guessing game', onlineNow: 'online now', connecting: 'Connecting…', mascotAlt: 'A cat holding a pencil', copyShort: 'Copy',
