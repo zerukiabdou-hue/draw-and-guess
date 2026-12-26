@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { socket } from '../socket.js';
 import winner from '../assets/winner.svg';
 import { Players, Podium, Confetti, Icon, Face } from '../components/ui.jsx';
+import { TeamScore, teamName } from '../components/Teams.jsx';
 import { toPicture } from '../components/Canvas.jsx';
 
 function Album({ t, album }) {
@@ -37,8 +38,9 @@ export default function Final({ state, t, lang, gallery, album }) {
   const ranked = [...state.players].sort((a, b) => b.score - a.score);
   const winners = ranked.filter(p => p.score === ranked[0].score);
   const host = state.me === state.hostId;
-  const { teams } = state.settings, [a, b] = state.teamScore;
-  const title = !teams ? winners.map(w => w.name).join(' · ') : a === b ? t.draw : t.teamNames[a > b ? 0 : 1];
+  const { teams } = state.settings, best = Math.max(...state.teamScore);
+  const top = state.teamScore.map((score, i) => (score === best ? i : -1)).filter(i => i >= 0);
+  const title = !teams ? winners.map(w => w.name).join(' · ') : top.length > 1 ? t.draw : teamName(state, t, top[0]);
   const awards = [['artist', '🎨'], ['fastest', '⚡'], ['loved', '😍']].filter(([k]) => state.awards?.[k]);
   if (album) return (
     <div className="panel final">
@@ -55,7 +57,7 @@ export default function Final({ state, t, lang, gallery, album }) {
       <img className="illus big pop" src={winner} alt="" />
       <div className="ribbon">{t.winner}</div>
       <h2>{title}</h2>
-      {teams && <div className="teamscore">{[0, 1].map(i => <span key={i} className={`t${i}`}>{t.teamNames[i]}<b>{state.teamScore[i]}</b></span>)}</div>}
+      {teams && <TeamScore state={state} t={t} />}
       <Podium t={t} entries={ranked.map(p => ({ id: p.id, name: p.name, avatar: p.avatar, value: p.score }))} />
       {ranked.length > 3 && <Players state={state} t={t} ranked />}
       {awards.length > 0 && <div className="awards">{awards.map(([k, icon]) => {

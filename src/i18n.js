@@ -1,5 +1,6 @@
 export const T = {
   ar: {
+    teamCount: 'عدد الفرق', steal: 'سرقة الكلمة', shuffle: 'خلط عشوائي', teamName: 'اسم الفريق', moveTo: 'انقل', needTeams: n => `يلزم ${n} لاعبين، زوج في كل فريق`, stealNow: 'اسرق الكلمة! 🥷', stealOpen: '🥷 السرقة مفتوحة للفرق الأخرى', stolen: 'تسرقت الكلمة! 🥷',
     need3: 'يلزم 3 لاعبين على الأقل', step: 'المرحلة', writeSentence: 'اكتب جملة والآخرين يرسموها', describe: 'واش تشوف في هذا الرسم؟', sentenceHint: 'مثلاً: قط يسوق طوموبيل',
     waitOthers: 'نستناو الآخرين', finished: 'كملت', voteBest: 'صوّت على أحسن رسمة', voteThis: 'صوّت', yours: 'رسمتك', votes: n => `${n} صوت`, nextGame: 'تلعب في اللعبة الجاية',
     youFaker: '🕵️ أنت المزور! ما تبانش', yourStroke: 'دورك: خط واحد', strokeOf: n => `دور ${n}`, whoFaker: 'شكون المزور؟', fakerGuess: 'كشفوك! خمّن الكلمة', fakerGuessing: 'المزور يحاول يخمن الكلمة',
@@ -9,7 +10,7 @@ export const T = {
     upload: 'حط صورتك', removePhoto: 'نحي الصورة', badPhoto: 'هذه الصورة لا تُفتح، جرب أخرى', photoPublic: 'في الغرف العامة تظهر القطة بدل صورتك', stepYou: 'شخصيتك', stepRoom: 'الغرفة', next: 'التالي',
     on: 'مفعّل', off: 'متوقف', teamGoal: n => `أول فريق يصل إلى ${n} نقطة يربح`, targetLabel: 'نقاط الفوز', mode: 'نمط اللعب', modes: { normal: 'عادي', blind: 'رسم أعمى 🙈', oneline: 'خط واحد ➰', phone: 'الهاتف المكسور 📞', everyone: 'كامل يرسمو 👥', faker: 'المزور 🕵️' },
     category: 'صنف الكلمات', categories: { all: 'كل الأصناف', food: 'ماكلة', animals: 'حيوانات', algeria: 'جزائريات 🇩🇿', things: 'أشياء وأماكن' },
-    teams: 'فريق ضد فريق', teamNames: ['الفريق البنفسجي', 'الفريق السماوي'], switchTeam: 'بدّل الفريق', need4: 'كل فريق يحتاج لاعبين على الأقل', otherTeam: 'دور الفريق الآخر، تفرّج',
+    teams: 'فريق ضد فريق', teamNames: ['الفريق البنفسجي', 'الفريق السماوي', 'الفريق الذهبي', 'الفريق الأحمر'], switchTeam: 'بدّل الفريق', need4: 'كل فريق يحتاج لاعبين على الأقل', otherTeam: 'دور الفريق الآخر، تفرّج',
     publicRoom: 'غرفة عامة', publicNote: 'أي شخص يمكنه رؤيتها والدخول إليها. الكلمات الخاصة متوقفة فيها.', publicRooms: 'غرف عامة', noPublic: 'لا توجد غرف عامة الآن', playing: 'يلعبون', waiting: 'في الانتظار',
     ownWords: 'كلماتكم الخاصة', ownHint: 'افصل بينها بفاصلة', save: 'حفظ', mute: 'كتم الصوت', unmute: 'تشغيل الصوت', kick: 'طرد', report: 'إبلاغ عن', block: 'حظر الرسائل',
     react: 'تفاعل', blindTag: '🙈 رسم أعمى: ارسم دون أن ترى', onelineTag: '➰ خط واحد: لا ترفع إصبعك', album: 'ألبوم الرسومات', download: 'تحميل', draw: 'تعادل!', sec: 'ثانية',
@@ -33,6 +34,7 @@ export const T = {
     errors: { noRoom: 'الغرفة غير موجودة', full: 'الغرفة ممتلئة', name: 'اكتب اسمك', busy: 'Doodlio لا يستجيب، حاول مرة أخرى', kicked: 'تم إخراجك من الغرفة', banned: 'لا يمكنك العودة إلى هذه الغرفة' }
   },
   en: {
+    teamCount: 'Teams', steal: 'Word stealing', shuffle: 'Shuffle', teamName: 'Team name', moveTo: 'Move', needTeams: n => `Needs ${n} players, two per team`, stealNow: 'Steal the word! 🥷', stealOpen: '🥷 Other teams can steal now', stolen: 'Word stolen! 🥷',
     need3: 'At least 3 players needed', step: 'Step', writeSentence: 'Write a sentence for others to draw', describe: 'What do you see in this drawing?', sentenceHint: 'e.g. a cat driving a car',
     waitOthers: 'Waiting for the others', finished: 'Done', voteBest: 'Vote for the best drawing', voteThis: 'Vote', yours: 'Yours', votes: n => `${n} votes`, nextGame: 'You join the next game',
     youFaker: "🕵️ You're the faker! Blend in", yourStroke: 'Your turn: one stroke', strokeOf: n => `${n}'s turn`, whoFaker: 'Who is the faker?', fakerGuess: 'Caught! Guess the word', fakerGuessing: 'The faker is guessing the word',
@@ -42,7 +44,7 @@ export const T = {
     upload: 'Add your photo', removePhoto: 'Remove photo', badPhoto: "Can't open this image, try another", photoPublic: 'Public rooms show a cat instead of your photo', stepYou: 'You', stepRoom: 'Room', next: 'Next',
     on: 'On', off: 'Off', teamGoal: n => `First team to ${n} points wins`, targetLabel: 'Winning score', mode: 'Game mode', modes: { normal: 'Normal', blind: 'Blind drawing 🙈', oneline: 'One line ➰', phone: 'Broken telephone 📞', everyone: 'Everyone draws 👥', faker: 'The faker 🕵️' },
     category: 'Word category', categories: { all: 'All', food: 'Food', animals: 'Animals', algeria: 'Algerian 🇩🇿', things: 'Things & places' },
-    teams: 'Team vs team', teamNames: ['Purple team', 'Cyan team'], switchTeam: 'Switch team', need4: 'Each team needs 2 players', otherTeam: "Other team's turn, just watch",
+    teams: 'Team vs team', teamNames: ['Purple team', 'Cyan team', 'Gold team', 'Red team'], switchTeam: 'Switch team', need4: 'Each team needs 2 players', otherTeam: "Other team's turn, just watch",
     publicRoom: 'Public room', publicNote: 'Anyone can see and join it. Own words are off.', publicRooms: 'Public rooms', noPublic: 'No public rooms right now', playing: 'Playing', waiting: 'Waiting',
     ownWords: 'Your own words', ownHint: 'Separate with commas', save: 'Save', mute: 'Mute', unmute: 'Unmute', kick: 'Kick', report: 'Report', block: 'Block messages',
     react: 'React', blindTag: "🙈 Blind: draw without seeing", onelineTag: '➰ One line: do not lift your finger', album: 'Drawing album', download: 'Download', draw: "It's a tie!", sec: 's',

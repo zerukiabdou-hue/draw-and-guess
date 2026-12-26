@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { socket } from '../socket.js';
 import Canvas from '../components/Canvas.jsx';
+import { TeamScore } from '../components/Teams.jsx';
 import { Players, Chat, Countdown, Confetti, Face, Podium } from '../components/ui.jsx';
 
 const REACTIONS = ['😂', '🔥', '👏', '😍', '🤔'];
@@ -44,7 +45,7 @@ export default function Game({ state, t, lang, chat, canvasData, blocked, onBloc
       <div className="panel status">
         <span className="round">{t.round} {state.round}<br />🏆 {state.target}</span>
         <div className="role">
-          <small>{mine ? t.youAreDrawer : me?.guessed ? t.youGotIt : state.phase !== 'drawing' || myTurnToGuess ? t.youGuess : t.otherTeam}</small>
+          <small>{mine ? t.youAreDrawer : me?.guessed ? t.youGotIt : state.stealing && myTurnToGuess && me?.team !== drawer?.team ? t.stealNow : state.phase !== 'drawing' || myTurnToGuess ? t.youGuess : t.otherTeam}</small>
           <strong>{state.word ? word(state.word) : <>{drawer?.name} {state.phase === 'choosing' ? t.choosing : t.isDrawing}</>}</strong>
           {!state.word && state.hint && <div className="hint" aria-label={t.hints} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
             {state.hint[lang].map((c, i) => <span key={i} className={c === ' ' ? 'gap' : c === '_' ? '' : 'shown'}>{c === '_' || c === ' ' ? '' : c}</span>)}
@@ -54,7 +55,7 @@ export default function Game({ state, t, lang, chat, canvasData, blocked, onBloc
         <Countdown state={state} />
       </div>
       <aside className="panel side"><h3>{t.leaderboard}</h3>
-        {state.settings.teams && <div className="teamscore">{[0, 1].map(i => <span key={i} className={`t${i}`}>{t.teamNames[i]}<b>{state.teamScore[i]}</b></span>)}</div>}
+        {state.settings.teams && <TeamScore state={state} t={t} />}
         <Players state={state} t={t} ranked blocked={blocked} onBlock={onBlock} /></aside>
       <div className="stage">
         <Canvas canDraw={mine && state.phase === 'drawing'} t={t} canvasData={canvasData} mode={state.settings.mode} />
@@ -77,7 +78,7 @@ export default function Game({ state, t, lang, chat, canvasData, blocked, onBloc
           <Confetti />
           <div className="panel sheet">
             <h2>{t.roundResults}</h2>
-            <p>{{ time: t.time_, allGuessed: t.allGuessed, drawerLeft: t.drawerLeft }[state.reveal.reason]}</p>
+            <p>{{ time: t.time_, allGuessed: t.allGuessed, drawerLeft: t.drawerLeft, stolen: t.stolen }[state.reveal.reason]}</p>
             {state.reveal.word && <div className="answer pop"><small>{t.theWord}</small>{word(state.reveal.word)}</div>}
             {gains.length ? <Podium t={t} entries={gains.map(g => ({ ...g, value: `+${g.points}` }))} /> : <p>{t.nobody}</p>}
             {gains.slice(3).map(g => <div key={g.id} className="gain">{g.name} <b>+{g.points}</b></div>)}

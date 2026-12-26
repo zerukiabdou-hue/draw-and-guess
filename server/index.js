@@ -80,7 +80,9 @@ io.on('connection', socket => {
   on('settings', inRoom(s => { if (player.id === room.hostId && room.phase === 'lobby') { room.configure(s); room.sync(); } }));
   on('start', inRoom(() => room.start(player)));
   on('custom', inRoom(list => { if (player.id === room.hostId && room.phase === 'lobby') { room.setCustom(list); room.sync(); } }));
-  on('team', inRoom(() => room.switchTeam(player)));
+  on('team', inRoom(d => room.setTeam(player, d?.id, d?.team)));
+  on('shuffle-teams', inRoom(() => room.shuffleTeams(player)));
+  on('team-info', inRoom(d => room.setTeamInfo(player, d?.team, d)));
   on('kick', inRoom(id => room.kick(player, id)));
   on('report', inRoom(id => room.report(player, id)));
   on('submit', inRoom(data => room.party?.submit(player, data)));

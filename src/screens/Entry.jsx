@@ -41,6 +41,8 @@ export function Settings({ t, value, onChange, disabled, compact }) {
       {!compact && pick('category', t.category, t.categories)}
       {toggle('hints', t.hints)}
       {!PARTY.includes(value.mode) && toggle('teams', t.teams)}
+      {value.teams && <Stepper label={t.teamCount} value={value.teamCount} options={[2, 3, 4]} disabled={disabled} onChange={teamCount => onChange({ ...value, teamCount })} />}
+      {value.teams && toggle('steal', t.steal)}
       {t.modeHelp[value.mode] && <p className="note">{t.modeHelp[value.mode]}</p>}
       {toggle('public', t.publicRoom)}
       {value.public && <p className="note">{t.publicNote}</p>}
@@ -67,7 +69,7 @@ export default function Entry({ mode, t, busy, onBack, onSubmit }) {
   const [photo, setPhoto] = useState(() => store.get(local, 'photo') || '');
   const [photoError, setPhotoError] = useState(false);
   const [code, setCode] = useState(invite());
-  const [settings, setSettings] = useState({ drawTime: 60, hints: true, mode: 'normal', category: 'all', teams: false, public: false, target: 120 });
+  const [settings, setSettings] = useState({ drawTime: 60, hints: true, mode: 'normal', category: 'all', teams: false, teamCount: 2, steal: true, public: false, target: 120 });
   const create = mode === 'create';
   const choosePhoto = async e => {
     const file = e.target.files[0];

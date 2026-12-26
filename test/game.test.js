@@ -261,6 +261,37 @@ try {
   assert(honest[0].state.party.result.caught && honest[0].state.party.result.guessed);
   assert.deepEqual(fk.map(c => c.state.players.find(p => p.id === c.state.me).score), fk.map(() => 10));
   fk[2].s.emit('leave'); await until(() => fk[0].state.phase === 'final');
+  // ---------- teams: host assigns, names and colours, stealing, three teams ----------
+  const six = Array.from({ length: 6 }, () => client());
+  const r6 = await six[0].ask('create', { name: 'T0', cid: 't0', settings: { teams: true, teamCount: 3, drawTime: 30 } });
+  for (let i = 1; i < 6; i++) await six[i].ask('join', { code: r6.code, name: `T${i}`, cid: `t${i}` });
+  await until(() => six[0].state?.players.length === 6);
+  const boss = six[0], teamOf = i => boss.state.players[i].team;
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(teamOf), [0, 1, 2, 0, 1, 2]);
+  six[1].s.emit('team', { id: boss.state.players[1].id, team: 0 }); await sleep(120);
+  assert.equal(teamOf(1), 1, 'only the host moves players');
+  boss.s.emit('team', { id: boss.state.players[1].id, team: 0 }); await until(() => teamOf(1) === 0);
+  assert.equal(boss.state.canStart, false, 'a team with one player cannot start');
+  boss.s.emit('team', { id: boss.state.players[1].id, team: 1 }); await until(() => boss.state.canStart);
+  boss.s.emit('team-info', { team: 0, name: 'الأسود', color: '#22d3ee' });
+  await until(() => boss.state.teamInfo[0].name === 'الأسود');
+  assert.deepEqual(boss.state.teamInfo.map(x => x.color), ['#22d3ee', '#a855f7', '#fbbf24'], 'colours swap');
+  boss.s.emit('shuffle-teams'); await sleep(120);
+  assert([0, 1, 2].every(t => boss.state.players.filter(p => p.team === t).length === 2));
+  boss.s.emit('start');
+  await all3(six, c => c.state.phase === 'choosing');
+  const d6 = six.find(c => c.state.options); d6.s.emit('choose', 0);
+  await all3(six, c => c.state.phase === 'drawing');
+  const myTeam = c => c.state.players.find(p => p.id === c.state.me).team;
+  const thief = six.find(c => myTeam(c) !== myTeam(d6)), secret = d6.state.word.ar;
+  assert.equal(thief.state.guesser, false);
+  thief.s.emit('chat', secret); await sleep(150);
+  assert.equal(thief.state.phase, 'drawing', 'no stealing in the first half');
+  await until(() => thief.state.stealing, 20000);
+  thief.s.emit('chat', secret);
+  await all3(six, c => c.state.phase === 'results');
+  assert.equal(thief.state.reveal.reason, 'stolen');
+  assert(thief.state.teamScore[myTeam(thief)] > 0 && thief.state.teamScore[myTeam(d6)] === 0, 'points go to the thieves only');
   console.log('ALL TESTS PASSED');
   process.exitCode = 0;
 } catch (e) {

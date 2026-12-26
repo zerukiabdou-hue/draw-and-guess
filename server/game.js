@@ -4,7 +4,8 @@ import { Party, PARTY_MODES } from './party.js';
 
 export const AVATARS = ['🦊','🐼','🐯','🐸','🐵','🦄','🐙','🐧','🦁','🐨','👾','🤖'];
 export const SETTINGS = { target: [60, 120, 200, 300], drawTime: [30, 60, 90, 120], hints: [true, false], mode: ['normal', 'blind', 'oneline', ...PARTY_MODES],
-  category: ['all', 'food', 'animals', 'algeria', 'things'], teams: [false, true], public: [false, true] };
+  category: ['all', 'food', 'animals', 'algeria', 'things'], teams: [false, true], teamCount: [2, 3, 4], steal: [false, true], public: [false, true] };
+export const TEAM_COLORS = ['#a855f7', '#22d3ee', '#fbbf24', '#f43f5e', '#22c55e', '#3b82f6', '#f97316', '#ec4899'];
 // uploaded profile pictures, kept in memory only and served by /avatar/:id
 export const PHOTOS = new Map();
 const MAX_PHOTOS = 3000, ROOM_PHOTOS = 40;
@@ -36,13 +37,15 @@ export class Room {
   constructor(io, code, settings, onEmpty) {
     Object.assign(this, { io, code, onEmpty, players: new Map(), hostId: null, phase: 'lobby', round: 0, queue: [], drawerId: null,
       word: null, options: [], used: new Set(), ops: [], redo: [], bg: '#ffffff', points: 0, guessed: [], endsAt: 0, timer: null, reveal: null,
-      custom: [], photos: new Set(), banned: new Set(), gallery: [], album: null, party: null, awards: null, teamScore: [0, 0], stats: new Map(), reacted: new Set(), startedAt: 0 });
-    this.settings = { drawTime: 60, hints: true, mode: 'normal', category: 'all', teams: false, public: false, target: 120 };
+      custom: [], photos: new Set(), banned: new Set(), gallery: [], album: null, party: null, awards: null, teamScore: [0, 0, 0, 0], teamInfo: [0, 1, 2, 3].map(i => ({ name: '', color: TEAM_COLORS[i] })), stealTimer: null, stats: new Map(), reacted: new Set(), startedAt: 0 });
+    this.settings = { drawTime: 60, hints: true, mode: 'normal', category: 'all', teams: false, teamCount: 2, steal: true, public: false, target: 120 };
     this.configure(settings);
   }
   configure(s = {}) {
     for (const k of Object.keys(SETTINGS)) if (SETTINGS[k].includes(s?.[k])) this.settings[k] = s[k];
     if (PARTY_MODES.includes(this.settings.mode)) this.settings.teams = false;
+    // move players out of teams that no longer exist
+    for (const p of this.players?.values() ?? []) if (p.team >= this.settings.teamCount) p.team = this.smallerTeam(p);
     if (this.settings.public && this.photos?.size) this.dropPhotos();
   }
   addPhoto(data) {
@@ -64,19 +67,48 @@ export class Room {
     if (!Array.isArray(list)) return;
     this.custom = [...new Set(list.slice(0, 50).map(w => String(w).replace(/\s+/g, ' ').trim().slice(0, 24)).filter(w => norm(w).length >= 2))];
   }
-  smallerTeam() {
-    const count = [0, 0];
-    for (const p of this.players.values()) count[p.team]++;
-    return count[0] <= count[1] ? 0 : 1;
+  teamList() { return Array.from({ length: this.settings.teamCount }, (_, i) => i); }
+  smallerTeam(skip) {
+    const count = this.teamList().map(() => 0);
+    for (const p of this.players.values()) if (p !== skip && p.team < count.length) count[p.team]++;
+    return count.indexOf(Math.min(...count));
   }
-  switchTeam(p) { if (this.phase === 'lobby' && this.settings.teams) { p.team = 1 - p.team; this.sync(); } }
+  // the host decides who plays where
+  canEditTeams(p) { return p.id === this.hostId && this.phase === 'lobby' && this.settings.teams; }
+  setTeam(host, id, team) {
+    const p = this.players.get(id);
+    if (!this.canEditTeams(host) || !p || !this.teamList().includes(team)) return;
+    p.team = team; this.sync();
+  }
+  shuffleTeams(host) {
+    if (!this.canEditTeams(host)) return;
+    shuffle([...this.players.values()]).forEach((p, i) => { p.team = i % this.settings.teamCount; });
+    this.sync();
+  }
+  setTeamInfo(host, team, info) {
+    if (!this.canEditTeams(host) || !this.teamList().includes(team)) return;
+    if (typeof info?.name === 'string') this.teamInfo[team].name = info.name.replace(/\s+/g, ' ').trim().slice(0, 18);
+    if (TEAM_COLORS.includes(info?.color)) {
+      // two teams never share a colour: they swap
+      const other = this.teamInfo.find(x => x.color === info.color);
+      if (other) other.color = this.teamInfo[team].color;
+      this.teamInfo[team].color = info.color;
+    }
+    this.sync();
+  }
   canStart() {
     const on = this.online();
     if (PARTY_MODES.includes(this.settings.mode)) return on.length >= 3;
-    return on.length >= 2 && (!this.settings.teams || [0, 1].every(t => on.filter(p => p.team === t).length >= 2));
+    return on.length >= 2 && (!this.settings.teams || this.teamList().every(t => on.filter(p => p.team === t).length >= 2));
+  }
+  drawerTeam() { return this.players.get(this.drawerId)?.team; }
+  // after half time the other teams may steal the word, as long as the drawer's team has not found it
+  stealOpen() {
+    return this.settings.teams && this.settings.steal && this.phase === 'drawing' && Date.now() - this.startedAt >= this.settings.drawTime * 500
+      && !this.guessed.some(id => this.players.get(id)?.team === this.drawerTeam());
   }
   // who is allowed to guess the current drawing
-  guesser(p) { return p.id !== this.drawerId && (!this.settings.teams || p.team === this.players.get(this.drawerId)?.team); }
+  guesser(p) { return p.id !== this.drawerId && (!this.settings.teams || p.team === this.drawerTeam() || this.stealOpen()); }
 
   // ---------- moderation ----------
   eject(p) {
@@ -168,7 +200,7 @@ export class Room {
   }
   destroy() {
     this.dropPhotos();
-    clearTimeout(this.timer); clearTimeout(this.drawerTimer); clearTimeout(this.emptyTimer); this.clearHints();
+    clearTimeout(this.timer); clearTimeout(this.drawerTimer); clearTimeout(this.emptyTimer); clearTimeout(this.stealTimer); this.clearHints();
     for (const p of this.players.values()) clearTimeout(p.graceTimer);
     this.onEmpty();
   }
@@ -178,7 +210,7 @@ export class Room {
   start(p) {
     if (p.id !== this.hostId || !['lobby', 'final'].includes(this.phase) || !this.canStart()) return;
     for (const x of this.players.values()) x.score = 0;
-    this.round = 0; this.queue = []; this.used.clear(); this.gallery = []; this.awards = null; this.teamScore = [0, 0]; this.stats.clear(); this.album = null; this.party = null; this.drawerId = null; this.reveal = null;
+    this.round = 0; this.queue = []; this.used.clear(); this.gallery = []; this.awards = null; this.teamScore = [0, 0, 0, 0]; this.stats.clear(); this.album = null; this.party = null; this.drawerId = null; this.reveal = null;
     if (PARTY_MODES.includes(this.settings.mode)) { this.party = new Party(this); this.party.start(); }
     else this.nextTurn();
   }
@@ -199,9 +231,9 @@ export class Room {
       if (!this.queue.length) {
         this.round++;
         let order = shuffle(this.online().map(p => p.id));
-        if (this.settings.teams) { // alternate the two teams
-          const [a, b] = [0, 1].map(t => order.filter(id => this.players.get(id).team === t));
-          order = Array.from({ length: Math.max(a.length, b.length) }, (_, i) => [a[i], b[i]]).flat().filter(Boolean);
+        if (this.settings.teams) { // the teams take turns
+          const groups = this.teamList().map(t => order.filter(id => this.players.get(id).team === t));
+          order = Array.from({ length: Math.max(...groups.map(g => g.length)) }, (_, i) => groups.map(g => g[i])).flat().filter(Boolean);
         }
         this.queue = order;
       }
@@ -233,6 +265,11 @@ export class Room {
     this.word = this.options[index]; this.used.add(this.word.en); this.phase = 'drawing'; this.startedAt = Date.now();
     this.wait(this.settings.drawTime * 1000, () => this.endTurn('time'));
     this.startHints();
+    // tell everyone when stealing opens
+    clearTimeout(this.stealTimer);
+    if (this.settings.teams && this.settings.steal) this.stealTimer = setTimeout(() => {
+      if (this.stealOpen()) { this.system('stealOpen'); this.sync(); }
+    }, this.settings.drawTime * 500 + 50);
     this.sync();
   }
   // hints: blanks first, then one more letter at half time and at three quarters
@@ -259,7 +296,7 @@ export class Room {
   endTurn(reason) {
     if (this.party || (this.phase !== 'choosing' && this.phase !== 'drawing')) return;
     clearTimeout(this.drawerTimer);
-    this.clearHints();
+    this.clearHints(); clearTimeout(this.stealTimer);
     const drawer = this.players.get(this.drawerId);
     if (this.word && drawer) {
       const s = this.stat(drawer);
@@ -276,7 +313,7 @@ export class Room {
   }
   finish() {
     clearTimeout(this.timer); clearTimeout(this.drawerTimer);
-    this.clearHints(); this.phase = 'final'; this.drawerId = null; this.endsAt = 0;
+    this.clearHints(); clearTimeout(this.stealTimer); this.phase = 'final'; this.drawerId = null; this.endsAt = 0;
     const all = [...this.stats.values()];
     const best = (list, score) => list.length ? list.reduce((a, b) => (score(b) > score(a) ? b : a)) : null;
     this.awards = {
@@ -328,13 +365,15 @@ export class Room {
     const points = Math.max(1, 10 - this.guessed.length - hints) + ((this.word.level ?? 1) - 1) * 3;
     const drawer = this.players.get(this.drawerId);
     // the drawer gets one more than the first guesser, then 2 for every other guesser
-    const bonus = drawer ? (this.guessed.length ? 2 : points + 1) : 0;
+    const stolen = this.settings.teams && p.team !== drawer?.team;
+    const bonus = drawer && !stolen ? (this.guessed.length ? 2 : points + 1) : 0;
     if (drawer) { drawer.score += bonus; this.gains[drawer.id] = (this.gains[drawer.id] ?? 0) + bonus; }
     this.guessed.push(p.id); p.score += points; this.gains[p.id] = points;
     this.teamScore[p.team] += points + bonus;
     const s = this.stat(p), seconds = Math.max(1, Math.round((Date.now() - this.startedAt) / 1000));
     if (s.fastest === null || seconds < s.fastest) s.fastest = seconds;
     this.io.to(this.code).emit('chat', { system: 'guessed', name: p.name, points, playerId: p.id });
+    if (stolen) return this.endTurn('stolen'); // the word is out, the turn is over
     this.checkAllGuessed();
     this.sync();
   }
@@ -391,7 +430,7 @@ export class Room {
     const drawer = p.id === this.drawerId;
     return {
       code: this.code, phase: this.phase, me: p.id, hostId: this.hostId, drawerId: this.drawerId, settings: this.settings,
-      teamScore: this.teamScore, canStart: this.canStart(), awards: this.phase === 'final' ? this.awards : null,
+      teamScore: this.teamScore.slice(0, this.settings.teamCount), teamInfo: this.teamInfo.slice(0, this.settings.teamCount), stealing: this.stealOpen(), canStart: this.canStart(), awards: this.phase === 'final' ? this.awards : null,
       custom: p.id === this.hostId ? this.custom : null, customCount: this.custom.length, guesser: this.phase === 'drawing' && this.guesser(p),
       round: this.round, target: this.target(), hint: this.phase === 'drawing' ? this.hint ?? null : null, msLeft: Math.max(0, this.endsAt - Date.now()),
       players: [...this.players.values()].map(x => ({ id: x.id, name: x.name, avatar: x.avatar, score: x.score, team: x.team, online: x.online, guessed: this.guessed.includes(x.id) })),

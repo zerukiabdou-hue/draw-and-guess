@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { socket } from '../socket.js';
 import waiting from '../assets/waiting.svg';
 import { Players, Chat, Icon } from '../components/ui.jsx';
+import TeamBoard from '../components/Teams.jsx';
 import { Settings } from './Entry.jsx';
 
 function OwnWords({ state, t }) {
@@ -28,7 +29,6 @@ export default function Lobby({ state, t, chat, blocked, onBlock }) {
       <div className="panel">
         <h3><Icon name="users" /> {t.players} ({state.players.length}/12)</h3>
         <Players state={state} t={t} slots={Math.max(0, 4 - state.players.length)} blocked={blocked} onBlock={onBlock} />
-        {state.settings.teams && <button className="btn ghost wide teambtn" onClick={() => socket.emit('team')}>🔁 {t.switchTeam}</button>}
       </div>
       <div className="panel center">
         <div className="code" dir="ltr">#{state.code}</div>
@@ -37,8 +37,9 @@ export default function Lobby({ state, t, chat, blocked, onBlock }) {
         <img className="illus big" src={waiting} alt="" />
         <h2>{t.lobby}<span className="dots"><i>.</i><i>.</i><i>.</i></span></h2>
         <Settings t={t} value={state.settings} disabled={!host} onChange={s => socket.emit('settings', s)} />
+        {state.settings.teams && <TeamBoard state={state} t={t} />}
         {!state.settings.public && (host ? <OwnWords state={state} t={t} /> : state.customCount > 0 && <p>⭐ {t.ownWords}: {state.customCount}</p>)}
-        {host ? <button className="btn wide" disabled={!enough} onClick={() => socket.emit('start')}><Icon name="play" />{enough ? t.start : state.settings.teams ? t.need4 : ['phone', 'everyone', 'faker'].includes(state.settings.mode) ? t.need3 : t.need2}</button> : <p>{t.waitHost}</p>}
+        {host ? <button className="btn wide" disabled={!enough} onClick={() => socket.emit('start')}><Icon name="play" />{enough ? t.start : state.settings.teams ? t.needTeams(state.settings.teamCount * 2) : ['phone', 'everyone', 'faker'].includes(state.settings.mode) ? t.need3 : t.need2}</button> : <p>{t.waitHost}</p>}
       </div>
       <Chat t={t} chat={chat} />
     </div>
